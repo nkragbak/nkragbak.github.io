@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="da">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -49,7 +49,7 @@ main{padding:14px 16px 28px}
 .tab i{width:12px;height:12px;border-radius:4px;display:inline-block}
 .tab.sel{border-color:var(--ink)}
 .tab small{color:var(--mute);font-size:13px}
-#gridwrap{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:grid;grid-template-columns:72px minmax(0,1fr);background:var(--bg)}
+#gridwrap{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:grid;grid-template-columns:90px minmax(0,1fr);background:var(--bg)}
 #labels{position:relative;background:var(--panel);border-right:1px solid var(--line)}
 #labels canvas,#grid{display:block}
 #scroller{overflow:auto;max-height:60vh;position:relative}
@@ -88,6 +88,10 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .foot{padding:0 16px 30px;color:var(--mute);font-size:13px}
 kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
+#small{border:0;border-radius:16px;padding:22px;max-width:min(92vw,420px);background:var(--bg);color:var(--ink)}
+#small::backdrop{background:#000a}
+#small h2{margin-bottom:8px}
+#small p{margin:0 0 18px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){h1{font-size:28px}}
 </style>
@@ -95,99 +99,100 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
 <body>
 <header><div class="in">
   <h1><img src="blokbeat/logo.svg" width="34" height="34" alt="">Blok<span>beat</span></h1>
-  <button id="play" aria-label="Play or stop (space bar)">Play</button>
+  <button id="play" aria-label="Afspil eller stop (mellemrum)">Afspil</button>
   <label>Tempo <input id="bpm" type="number" min="50" max="200" value="100"></label>
   <label>Swing <input id="swing" type="range" min="0" max="60" value="0"></label>
-  <label>Key <select id="root"></select></label>
-  <select id="scale" aria-label="Scale"></select>
-  <label>Bars <select id="bars"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
-  <select id="mode" aria-label="Play mode"><option value="pattern">Loop pattern</option><option value="song">Play song</option></select>
+  <label>Toneart <select id="root"></select></label>
+  <select id="scale" aria-label="Skala"></select>
+  <label>Takter <select id="bars"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+  <select id="mode" aria-label="Afspilning"><option value="pattern">Gentag mønster</option><option value="song">Afspil sang</option></select>
 </div></header>
 
 <main>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div id="gridwrap">
     <div id="lscroll"><div id="labels"><canvas id="lab"></canvas></div></div>
-    <div id="scroller"><canvas id="grid" tabindex="0" aria-label="Note grid. Click to add a note, drag to make it longer, click a note to remove it."></canvas><div id="empty">Record or import a sound below and it appears here as a row you can play on the grid.</div></div>
+    <div id="scroller"><canvas id="grid" tabindex="0" aria-label="Nodegitter. Klik for at sætte en node, træk for at gøre den længere, og klik på en node for at fjerne den."></canvas><div id="empty">Optag eller importér en lyd længere nede, så dukker den op her som en række, du kan spille på i gitteret.</div></div>
   </div>
   <div class="tools">
     <div class="row">
-      <button id="tDraw" class="on">Draw</button>
-      <button id="tVel">Loudness</button>
-      <button id="chord" hidden>Chord mode</button>
+      <button id="tDraw" class="on">Tegn</button>
+      <button id="tVel">Styrke</button>
+      <button id="chord" hidden>Akkordtilstand</button>
       <select id="inst" aria-label="Instrument"></select>
     </div>
     <div class="row">
-      <button id="undo">Undo</button><button id="redo">Redo</button>
-      <button id="clear">Clear track</button><button id="clearAll">Clear all tracks</button>
+      <button id="undo">Fortryd</button><button id="redo">Gentag</button>
+      <button id="clear">Ryd spor</button><button id="clearAll">Ryd alle spor</button>
     </div>
   </div>
   <div class="tools">
-    <div class="pats"><span class="note" style="margin:0">Patterns</span><span id="pats" class="pats"></span><button id="addPat" title="Copy this pattern into a new one">+ Copy</button></div>
+    <div class="pats"><span class="note" style="margin:0">Mønstre</span><span id="pats" class="pats"></span><button id="addPat" title="Kopiér dette mønster til et nyt">+ Kopiér</button></div>
   </div>
   <div class="tools">
-    <div class="pats"><span class="note" style="margin:0">Song</span><span id="song" class="pats"></span><span id="songAdd" class="pats"></span></div>
+    <div class="pats"><span class="note" style="margin:0">Sang</span><span id="song" class="pats"></span><span id="songAdd" class="pats"></span></div>
   </div>
 
   <div class="cols">
     <div class="card"><section>
-      <h2>Record &amp; samples</h2>
-      <p class="sub">Record with your microphone, or import any audio file. Each sound becomes a row on the Samples track, and you can also play it as a melody instrument.</p>
+      <h2>Optagelse &amp; lyde</h2>
+      <p class="sub">Optag med mikrofonen, eller importér en lydfil. Hver lyd bliver en række på sporet Lyde, og du kan også spille på den som melodiinstrument.</p>
       <div class="btns">
-        <button id="recFree" class="prim">Record a sound</button>
-        <button id="recLoop">Record over the loop</button>
-        <label><input id="click" type="checkbox" checked> Click track</label>
+        <button id="recFree" class="prim">Optag en lyd</button>
+        <button id="recLoop">Optag over loopet</button>
+        <label><input id="click" type="checkbox" checked> Metronom</label>
       </div>
       <div class="meter"><div id="lvl"></div></div>
-      <div id="recInfo" class="note">“Record over the loop” counts in one bar, then records exactly one pass of the pattern, so it stays in time.</div>
+      <div id="recInfo" class="note">“Optag over loopet” tæller én takt for og optager derefter præcis én gang gennem mønstret, så optagelsen passer i tiden.</div>
       <div id="micWarn" class="warn"></div>
       <div id="samples"></div>
     </section></div>
 
     <div class="card"><section>
-      <h2>Import &amp; export</h2>
-      <p class="sub">Bring in audio, MIDI files or a saved project, or drop a file anywhere on the page.</p>
+      <h2>Import &amp; eksport</h2>
+      <p class="sub">Hent lyd, MIDI-filer eller et gemt projekt ind, eller slip en fil hvor som helst på siden.</p>
       <div class="btns">
-        <button id="imp" class="prim">Import file</button>
+        <button id="imp" class="prim">Importér fil</button>
         <input id="file" type="file" hidden multiple accept="audio/*,.mid,.midi,.json,.wav,.mp3,.ogg,.m4a,.flac">
       </div>
       <div class="btns" style="margin-top:14px">
-        <label>Export <select id="what"><option value="pattern">This pattern, 2 loops</option><option value="song">Whole song</option></select></label>
+        <label>Eksportér <select id="what"><option value="pattern">Dette mønster, 2 gange</option><option value="song">Hele sangen</option></select></label>
       </div>
       <div class="btns">
-        <button id="xWav">WAV</button><button id="xMp3">MP3</button><button id="xStems">Stems (WAV per track)</button><button id="xMidi">MIDI</button><button id="xProj">Project file</button>
+        <button id="xWav">WAV</button><button id="xMp3">MP3</button><button id="xStems">Stems (WAV pr. spor)</button><button id="xMidi">MIDI</button><button id="xProj">Projektfil</button>
       </div>
       <div class="btns" style="margin-top:14px">
-        <button id="copyCode">Copy song code</button><button id="pasteCode">Load song code</button>
+        <button id="copyCode">Kopiér sangkode</button><button id="pasteCode">Indlæs sangkode</button>
       </div>
-      <textarea id="code" hidden placeholder="Paste a song code here, then press Load song code again"></textarea>
-      <p class="note">A song code is plain text you can paste into a chat or email. It holds your notes and settings but not recorded sounds; use the project file to keep those.</p>
+      <textarea id="code" hidden placeholder="Indsæt en sangkode her, og tryk på Indlæs sangkode igen"></textarea>
+      <p class="note">En sangkode er almindelig tekst, du kan indsætte i en chat eller mail. Den indeholder dine noder og indstillinger, men ikke optagede lyde. Brug projektfilen til at gemme dem.</p>
     </section></div>
   </div>
 
   <section>
     <h2>Mixer</h2>
-    <p class="sub">Balance the tracks and add room sound.</p>
+    <p class="sub">Afbalancér sporene, og tilføj rumklang.</p>
     <div class="mix" id="mix"></div>
   </section>
 </main>
-<p class="foot">Shortcuts: <kbd>Space</kbd> play or stop, <kbd>Ctrl Z</kbd> undo, <kbd>Ctrl Shift Z</kbd> redo, <kbd>1</kbd>–<kbd>5</kbd> pick a track. Right-click a note to remove it. Your song is kept in this browser; recorded sounds are kept only in project files.</p>
-<p class="foot">Blokbeat is an early prototype by <a href="projekter.html">Niels Kragbak</a>. Everything runs in your browser; nothing is uploaded. Font: Rubik (SIL Open Font License, <a href="blokbeat/OFL.txt">license</a>).</p>
-<div id="drop">Drop to import</div>
+<p class="foot">Genveje: <kbd>Mellemrum</kbd> afspil eller stop, <kbd>Ctrl Z</kbd> fortryd, <kbd>Ctrl Shift Z</kbd> gentag, <kbd>1</kbd>–<kbd>5</kbd> vælg spor. Højreklik på en node for at fjerne den. Din sang gemmes i denne browser. Optagede lyde gemmes kun i projektfiler.</p>
+<p class="foot">Blokbeat er en tidlig prototype af <a href="projekter.html">Niels Kragbak</a>. Alt kører i din browser, og intet bliver uploadet. Skrift: Rubik (SIL Open Font License, <a href="blokbeat/OFL.txt">licens</a>).</p>
+<div id="drop">Slip for at importere</div>
 <div id="toast" role="status"></div>
+<dialog id="small" aria-labelledby="smallT"><h2 id="smallT">Blokbeat er bedst på en stor skærm</h2><p>Gitteret, mixeren og optagelsen har brug for plads. Åbn Blokbeat på en computer for at få den bedste oplevelse.</p><form method="dialog"><button class="prim">Fortsæt alligevel</button></form></dialog>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const NAMES = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-const SCALES = {major:['Major',[0,2,4,5,7,9,11]],minor:['Minor',[0,2,3,5,7,8,10]],pmaj:['Pentatonic',[0,2,4,7,9]],pmin:['Minor pentatonic',[0,3,5,7,10]],blues:['Blues',[0,3,5,6,7,10]],dorian:['Dorian',[0,2,3,5,7,9,10]],chrom:['Chromatic',[0,1,2,3,4,5,6,7,8,9,10,11]]};
-const DRUMS = [['Kick',36],['Tom',45],['Rim',37],['Snare',38],['Clap',39],['Closed hat',42],['Open hat',46]];
+const SCALES = {major:['Dur',[0,2,4,5,7,9,11]],minor:['Mol',[0,2,3,5,7,8,10]],pmaj:['Pentatonisk',[0,2,4,7,9]],pmin:['Pentatonisk mol',[0,3,5,7,10]],blues:['Blues',[0,3,5,6,7,10]],dorian:['Dorisk',[0,2,3,5,7,9,10]],chrom:['Kromatisk',[0,1,2,3,4,5,6,7,8,9,10,11]]};
+const DRUMS = [['Stortromme',36],['Tam',45],['Kantslag',37],['Lilletromme',38],['Klap',39],['Lukket hihat',42],['Åben hihat',46]];
 const TRACKS = [
-  {id:'drums',name:'Drums',insts:[['kit','Electronic kit'],['acoustic','Soft kit']]},
-  {id:'bass',name:'Bass',lo:33,hi:57,insts:[['saw','Saw bass'],['sub','Sub bass'],['pluck','Pluck bass']]},
-  {id:'keys',name:'Chords',lo:48,hi:79,insts:[['piano','Electric piano'],['pad','Warm pad'],['organ','Organ']]},
-  {id:'melody',name:'Melody',lo:60,hi:91,insts:[['marimba','Marimba'],['lead','Square lead'],['bell','Bell']]},
-  {id:'samples',name:'Samples',insts:[['oneshot','One-shot']]}
+  {id:'drums',name:'Trommer',insts:[['kit','Elektronisk trommesæt'],['acoustic','Blødt trommesæt']]},
+  {id:'bass',name:'Bas',lo:33,hi:57,insts:[['saw','Savtakket bas'],['sub','Subbas'],['pluck','Knipset bas']]},
+  {id:'keys',name:'Akkorder',lo:48,hi:79,insts:[['piano','Elklaver'],['pad','Varm pad'],['organ','Orgel']]},
+  {id:'melody',name:'Melodi',lo:60,hi:91,insts:[['marimba','Marimba'],['lead','Firkantet lead'],['bell','Klokke']]},
+  {id:'samples',name:'Lyde',insts:[['oneshot','Enkeltslag']]}
 ];
 const COLOR = id => getComputedStyle(document.documentElement).getPropertyValue('--'+id).trim();
 const LETTERS = 'ABCDEFGH';
@@ -334,7 +339,7 @@ function tick(){
 }
 function click(t,accent){ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=accent?1600:1000; o.connect(g).connect(ctx.destination); g.gain.setValueAtTime(.3,t); g.gain.exponentialRampToValueAtTime(.001,t+.05); o.start(t); o.stop(t+.06); }
 function start(at){ ensureAudio(); mixBus(live); playing=true; pos=0; queue=[]; nextT=at ?? ctx.currentTime+.06; clearInterval(timer); timer=setInterval(tick,25); tick(); $('play').classList.add('on'); $('play').textContent='Stop'; }
-function stop(){ playing=false; clearInterval(timer); queue=[]; nowIdx=-1; $('play').classList.remove('on'); $('play').textContent='Play'; drawGrid(); renderSong(); }
+function stop(){ playing=false; clearInterval(timer); queue=[]; nowIdx=-1; $('play').classList.remove('on'); $('play').textContent='Afspil'; drawGrid(); renderSong(); }
 $('play').onclick = ()=> playing?stop():start();
 
 // ---------- grid drawing ----------
@@ -346,7 +351,7 @@ function layout(){
   cellW = Math.max(20, Math.floor(w/steps()));
   cellH = Math.max(16, Math.min(34, Math.floor(420/Math.max(rows.length,1))));
   const W=cellW*steps(), H=Math.max(cellH*rows.length, 120), dpr=devicePixelRatio||1;
-  for (const [cv,cw] of [[grid,W],[lab,72]]){ cv.width=cw*dpr; cv.height=H*dpr; cv.style.width=cw+'px'; cv.style.height=H+'px'; cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0); }
+  for (const [cv,cw] of [[grid,W],[lab,90]]){ cv.width=cw*dpr; cv.height=H*dpr; cv.style.width=cw+'px'; cv.style.height=H+'px'; cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0); }
   $('empty').style.display = rows.length? 'none':'flex';
   drawLabels(); drawGrid();
 }
@@ -372,8 +377,8 @@ function drawGrid(){
 }
 function drawLabels(){
   const H=lab.height/(devicePixelRatio||1), css=getComputedStyle(document.body);
-  lx.clearRect(0,0,72,H); lx.font='500 12px Rubik, sans-serif'; lx.textBaseline='middle';
-  rows.forEach((r,i)=>{ lx.fillStyle=r.tonic?COLOR(sel):css.color; lx.globalAlpha=r.tonic?1:.7; let t=r.label; while(lx.measureText(t).width>62&&t.length>2) t=t.slice(0,-1); lx.fillText(t,6,i*cellH+cellH/2); });
+  lx.clearRect(0,0,90,H); lx.font='500 12px Rubik, sans-serif'; lx.textBaseline='middle';
+  rows.forEach((r,i)=>{ lx.fillStyle=r.tonic?COLOR(sel):css.color; lx.globalAlpha=r.tonic?1:.7; let t=r.label; while(lx.measureText(t).width>80&&t.length>2) t=t.slice(0,-1); lx.fillText(t,6,i*cellH+cellH/2); });
   lx.globalAlpha=1;
 }
 $('scroller').addEventListener('scroll',()=>{ $('lscroll').scrollTop=$('scroller').scrollTop; });
@@ -425,20 +430,20 @@ $('scale').onchange = e=>{ remember(); P.scale=e.target.value; snapToScale(); la
 $('bars').onchange = e=>{ remember(); P.bars=+e.target.value; for(const pt of Object.values(P.patterns)) for(const k in pt) pt[k]=pt[k].filter(n=>n.s<steps()).map(n=>({...n,l:Math.min(n.l,steps()-n.s)})); layout(); persist(); };
 $('mode').onchange = e=>{ P.mode=e.target.value; persist(); if(playing){ stop(); start(); } };
 $('tDraw').onclick=()=>{ tool='draw'; $('tDraw').classList.add('on'); $('tVel').classList.remove('on'); };
-$('tVel').onclick=()=>{ tool='vel'; $('tVel').classList.add('on'); $('tDraw').classList.remove('on'); toast('Click notes to cycle soft, normal and loud'); };
-$('chord').onclick=()=>{ chordMode=!chordMode; $('chord').classList.toggle('on',chordMode); if(chordMode) toast('Each click now places a three-note chord from the scale'); };
+$('tVel').onclick=()=>{ tool='vel'; $('tVel').classList.add('on'); $('tDraw').classList.remove('on'); toast('Klik på noder for at skifte mellem svag, normal og kraftig'); };
+$('chord').onclick=()=>{ chordMode=!chordMode; $('chord').classList.toggle('on',chordMode); if(chordMode) toast('Hvert klik sætter nu en akkord med tre toner fra skalaen'); };
 $('clear').onclick=()=>{ remember(); pat()[sel]=[]; changed(); };
-$('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast('Pattern '+P.cur+' is already empty'); remember(); for(const t of TRACKS) pat()[t.id]=[]; changed(); toast('Cleared all tracks in pattern '+P.cur+'. Press Undo to bring them back'); };
+$('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast('Mønster '+P.cur+' er allerede tomt'); remember(); for(const t of TRACKS) pat()[t.id]=[]; changed(); toast('Alle spor i mønster '+P.cur+' er ryddet. Tryk på Fortryd for at få dem tilbage'); };
 $('inst').onchange=e=>{ remember(); P.tracks[sel].inst=e.target.value; renderTabs(); persist(); };
-$('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Up to 8 patterns'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
+$('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Højst 8 mønstre'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
 
 function renderTabs(){
-  $('tabs').innerHTML = TRACKS.map((t,k)=>{ const inst=P.tracks[t.id].inst, nm = inst.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===inst)?.name||'Sample') : (t.insts.find(x=>x[0]===inst)||t.insts[0])[1];
-    return `<button class="tab ${t.id===sel?'sel':''}" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}"><i style="background:var(--${t.id})"></i>${t.name} <small>${t.id==='samples'?P.samples.length+' sounds':esc(nm)}</small></button>`; }).join('');
+  $('tabs').innerHTML = TRACKS.map((t,k)=>{ const inst=P.tracks[t.id].inst, nm = inst.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===inst)?.name||'Lyd') : (t.insts.find(x=>x[0]===inst)||t.insts[0])[1];
+    return `<button class="tab ${t.id===sel?'sel':''}" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}"><i style="background:var(--${t.id})"></i>${t.name} <small>${t.id==='samples'?P.samples.length+(P.samples.length===1?' lyd':' lyde'):esc(nm)}</small></button>`; }).join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>pick(b.dataset.t));
   const t=TRACKS.find(t=>t.id===sel);
   let opts=t.insts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
-  if (['bass','keys','melody'].includes(sel)) opts += P.samples.map(s=>`<option value="sample:${s.id}">Your sound: ${esc(s.name)}</option>`).join('');
+  if (['bass','keys','melody'].includes(sel)) opts += P.samples.map(s=>`<option value="sample:${s.id}">Din lyd: ${esc(s.name)}</option>`).join('');
   $('inst').innerHTML=opts; $('inst').value=P.tracks[sel].inst; $('inst').hidden = sel==='samples';
   $('chord').hidden = sel!=='keys';
   document.documentElement.style.setProperty('--acc', COLOR(sel));
@@ -447,18 +452,18 @@ function pick(id){ sel=id; renderTabs(); layout(); }
 function renderPats(){
   $('pats').innerHTML = Object.keys(P.patterns).map(id=>`<button class="pat ${id===P.cur?'on':''}" data-p="${id}">${id}</button>`).join('');
   $('pats').querySelectorAll('button').forEach(b=>b.onclick=()=>{ P.cur=b.dataset.p; renderPats(); layout(); persist(); });
-  $('songAdd').innerHTML = Object.keys(P.patterns).map(id=>`<button data-a="${id}" title="Add pattern ${id} to the end of the song">+ ${id}</button>`).join('');
+  $('songAdd').innerHTML = Object.keys(P.patterns).map(id=>`<button data-a="${id}" title="Tilføj mønster ${id} sidst i sangen">+ ${id}</button>`).join('');
   $('songAdd').querySelectorAll('button').forEach(b=>b.onclick=()=>{ remember(); P.song.push(b.dataset.a); renderSong(); persist(); });
   renderSong();
 }
 let nowIdx=-1;
 function renderSong(){
-  $('song').innerHTML = P.song.length ? P.song.map((id,i)=>`<span class="chip ${i===nowIdx&&playing?'now':''}">${id}<button data-r="${i}" aria-label="Remove ${id} from song">×</button></span>`).join('') : '<span class="note" style="margin:0">Empty, add patterns</span>';
+  $('song').innerHTML = P.song.length ? P.song.map((id,i)=>`<span class="chip ${i===nowIdx&&playing?'now':''}">${id}<button data-r="${i}" aria-label="Fjern ${id} fra sangen">×</button></span>`).join('') : '<span class="note" style="margin:0">Tom – tilføj mønstre</span>';
   $('song').querySelectorAll('button').forEach(b=>b.onclick=()=>{ remember(); P.song.splice(+b.dataset.r,1); renderSong(); persist(); });
 }
 function renderMix(){
   $('mix').innerHTML = TRACKS.map(t=>{ const s=P.tracks[t.id]; const sl=(k,lab,min,max,st)=>`<label>${lab} <input type="range" data-t="${t.id}" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${s[k]}"></label>`;
-    return `<div class="strip" style="border-color:var(--${t.id})"><b>${t.name}<span class="ms"><button data-m="mute" data-t="${t.id}" class="${s.mute?'on':''}">Mute</button> <button data-m="solo" data-t="${t.id}" class="${s.solo?'on':''}">Solo</button></span></b>${sl('vol','Volume',0,1.2,.01)}${sl('pan','Left / right',-1,1,.01)}${sl('rev','Reverb',0,1,.01)}${sl('dly','Echo',0,.8,.01)}</div>`; }).join('');
+    return `<div class="strip" style="border-color:var(--${t.id})"><b>${t.name}<span class="ms"><button data-m="mute" data-t="${t.id}" class="${s.mute?'on':''}">Lydløs</button> <button data-m="solo" data-t="${t.id}" class="${s.solo?'on':''}">Solo</button></span></b>${sl('vol','Lydstyrke',0,1.2,.01)}${sl('pan','Balance',-1,1,.01)}${sl('rev','Rumklang',0,1,.01)}${sl('dly','Ekko',0,.8,.01)}</div>`; }).join('');
   $('mix').querySelectorAll('input').forEach(i=>{ i.onpointerdown=remember; i.oninput=()=>{ P.tracks[i.dataset.t][i.dataset.k]=+i.value; if(live) mixBus(live); persist(); }; });
   $('mix').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const s=P.tracks[b.dataset.t]; s[b.dataset.m]=!s[b.dataset.m]; b.classList.toggle('on'); if(live) mixBus(live); persist(); });
 }
@@ -472,7 +477,7 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2800); }
 
 document.addEventListener('keydown',e=>{
-  if (e.target.matches('input,select,textarea')) return;
+  if (e.target.matches('input,select,textarea') || $('small').open) return;
   if (e.code==='Space'){ e.preventDefault(); playing?stop():start(); }
   else if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); (e.shiftKey?$('redo'):$('undo')).click(); }
   else if (/^[1-5]$/.test(e.key)) pick(TRACKS[+e.key-1].id);
@@ -480,16 +485,16 @@ document.addEventListener('keydown',e=>{
 
 // ---------- samples ----------
 let sampleN=1;
-function addSample(buf,name){ const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); buffers.set(id,buf); P.samples.push({id,name:name||('Sound '+sampleN++)}); renderSamples(); renderTabs(); if(sel==='samples') layout(); return id; }
+function addSample(buf,name){ const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); buffers.set(id,buf); P.samples.push({id,name:name||('Lyd '+sampleN++)}); renderSamples(); renderTabs(); if(sel==='samples') layout(); return id; }
 function renderSamples(){
-  $('samples').innerHTML = P.samples.map(s=>{ const b=buffers.get(s.id); return `<div class="samp" data-id="${s.id}"><input type="text" value="${esc(s.name)}" aria-label="Sound name"><span class="note" style="margin:0">${b?b.duration.toFixed(1)+' s':'missing'}</span><canvas></canvas><div class="row" style="grid-column:1/-1"><button data-a="play">Play</button><button data-a="trim">Trim silence</button><button data-a="mel">Use for melody</button><button data-a="del">Delete</button></div></div>`; }).join('');
+  $('samples').innerHTML = P.samples.map(s=>{ const b=buffers.get(s.id); return `<div class="samp" data-id="${s.id}"><input type="text" value="${esc(s.name)}" aria-label="Lydens navn"><span class="note" style="margin:0">${b?b.duration.toFixed(1).replace('.',',')+' s':'mangler'}</span><canvas></canvas><div class="row" style="grid-column:1/-1"><button data-a="play">Afspil</button><button data-a="trim">Klip stilhed væk</button><button data-a="mel">Brug til melodi</button><button data-a="del">Slet</button></div></div>`; }).join('');
   $('samples').querySelectorAll('.samp').forEach(d=>{ const id=d.dataset.id, s=P.samples.find(x=>x.id===id), b=buffers.get(id);
     if (b) wave(d.querySelector('canvas'),b);
     d.querySelector('input').onchange=e=>{ remember(); s.name=e.target.value.slice(0,40)||s.name; renderTabs(); if(sel==='samples') layout(); persist(); };
     d.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{ const a=btn.dataset.a;
       if(a==='play'){ ensureAudio(); const src=ctx.createBufferSource(); src.buffer=b; src.connect(ctx.destination); src.start(); }
       if(a==='trim'&&b){ buffers.set(id,trim(b)); renderSamples(); }
-      if(a==='mel'){ remember(); P.tracks.melody.inst='sample:'+id; pick('melody'); toast(`Melody now plays “${s.name}”, pitched from C4`); }
+      if(a==='mel'){ remember(); P.tracks.melody.inst='sample:'+id; pick('melody'); toast(`Melodien spiller nu “${s.name}”, stemt ud fra C4`); }
       if(a==='del'){ remember(); P.samples=P.samples.filter(x=>x.id!==id); for(const pt of Object.values(P.patterns)) pt.samples=pt.samples.filter(n=>n.p!==id); for(const t of TRACKS) if(P.tracks[t.id].inst==='sample:'+id) P.tracks[t.id].inst=t.insts[0][0]; renderAll(); persist(); }
     }); });
 }
@@ -500,7 +505,7 @@ function normalize(b){ let m=0; for(let ch=0;ch<b.numberOfChannels;ch++){const d
 // ---------- recording ----------
 let rec=null;
 function micBlocked(err){ const w=$('micWarn'); w.style.display='block';
-  w.textContent = 'The microphone is not available here' + (err&&err.name?` (${err.name})`:'') + '. Inside the Claude preview the browser blocks it. Open Blokbeat in its own browser tab to record, or record on your phone or computer and use Import file.'; }
+  w.textContent = 'Mikrofonen er ikke tilgængelig' + (err&&err.name?` (${err.name})`:'') + '. Giv browseren lov til at bruge mikrofonen og prøv igen, eller optag på din telefon eller computer og brug Importér fil.'; }
 async function recStart(overLoop){
   if (rec) return recStop();
   ensureAudio();
@@ -511,7 +516,7 @@ async function recStart(overLoop){
   src.connect(proc).connect(sink).connect(ctx.destination);
   const chunks=[]; rec={stream,src,proc,chunks,overLoop,t0:null,end:null};
   proc.onaudioprocess=e=>{ const d=e.inputBuffer.getChannelData(0); chunks.push({t:e.playbackTime-d.length/ctx.sampleRate, d:new Float32Array(d)}); let m=0; for(let i=0;i<d.length;i+=8) m=Math.max(m,Math.abs(d[i])); $('lvl').style.width=Math.min(100,m*140)+'%'; if(rec&&rec.end&&ctx.currentTime>rec.end+.15) recStop(); };
-  const btn = overLoop?$('recLoop'):$('recFree'); btn.textContent='Stop recording'; btn.classList.add('on');
+  const btn = overLoop?$('recLoop'):$('recFree'); btn.textContent='Stop optagelse'; btn.classList.add('on');
   if (overLoop){
     if (playing) stop();
     const bar=60/P.bpm*4, t0=ctx.currentTime+.15;
@@ -520,14 +525,14 @@ async function recStart(overLoop){
     P.mode='pattern'; $('mode').value='pattern';
     if ($('click').checked) clickUntil=rec.end;
     start(rec.t0);
-    $('recInfo').textContent='Count-in… then recording one pass of pattern '+P.cur+'.';
-  } else $('recInfo').textContent='Recording… press Stop recording when you are done.';
+    $('recInfo').textContent='Tæller for… derefter optages én gang gennem mønster '+P.cur+'.';
+  } else $('recInfo').textContent='Optager… tryk på Stop optagelse, når du er færdig.';
 }
 function recStop(){
   if(!rec) return; const r=rec; rec=null;
   r.proc.onaudioprocess=null; r.src.disconnect(); r.proc.disconnect(); r.stream.getTracks().forEach(t=>t.stop()); $('lvl').style.width='0';
   for (const id of ['recFree','recLoop']){ $(id).classList.remove('on'); }
-  $('recFree').textContent='Record a sound'; $('recLoop').textContent='Record over the loop';
+  $('recFree').textContent='Optag en lyd'; $('recLoop').textContent='Optag over loopet';
   clickUntil=0;
   if(!r.chunks.length) return;
   const sr=ctx.sampleRate; let data;
@@ -536,15 +541,15 @@ function recStop(){
     const lat=(ctx.outputLatency||ctx.baseLatency||0)+.01, len=Math.round((r.end-r.t0)*sr), base=r.chunks[0].t;
     const all=new Float32Array(r.chunks.reduce((a,c)=>a+c.d.length,0)); let o=0; for(const c of r.chunks){ all.set(c.d,o); o+=c.d.length; }
     const off=Math.max(0,Math.round((r.t0+lat-base)*sr)); data=all.slice(off,off+len);
-    if (data.length<len*.5){ $('recInfo').textContent='Recording was stopped early, so it was not placed on the grid.'; return; }
+    if (data.length<len*.5){ $('recInfo').textContent='Optagelsen blev stoppet før tid, så den blev ikke sat ind i gitteret.'; return; }
   } else { const n=r.chunks.reduce((a,c)=>a+c.d.length,0); data=new Float32Array(n); let o=0; for(const c of r.chunks){ data.set(c.d,o); o+=c.d.length; } }
   let b=ctx.createBuffer(1,data.length,sr); b.copyToChannel(data,0);
   if (!r.overLoop) b=trim(b);
   normalize(b);
   remember();
-  const id=addSample(b, r.overLoop?`Take over ${P.cur}`:undefined);
-  if (r.overLoop){ pat().samples.push({p:id,s:0,l:steps(),v:2}); pick('samples'); $('recInfo').textContent='Take placed on the Samples track at the start of pattern '+P.cur+'. Press Play to hear it.'; }
-  else $('recInfo').textContent='Saved. Find it as a row on the Samples track.';
+  const id=addSample(b, r.overLoop?`Optagelse over ${P.cur}`:undefined);
+  if (r.overLoop){ pat().samples.push({p:id,s:0,l:steps(),v:2}); pick('samples'); $('recInfo').textContent='Optagelsen ligger på sporet Lyde i starten af mønster '+P.cur+'. Tryk på Afspil for at høre den.'; }
+  else $('recInfo').textContent='Gemt. Du finder den som en række på sporet Lyde.';
   persist();
 }
 $('recFree').onclick=()=>recStart(false);
@@ -562,10 +567,10 @@ async function importFile(f){
   const name=f.name.replace(/\.[^.]+$/,''), ext=(f.name.split('.').pop()||'').toLowerCase();
   try{
     const ab=await f.arrayBuffer();
-    if (ext==='mid'||ext==='midi'){ remember(); importMidi(ab); toast(`Imported MIDI “${name}”`); return; }
-    if (ext==='json'){ remember(); await loadProject(JSON.parse(new TextDecoder().decode(ab))); toast(`Opened project “${name}”`); return; }
-    ensureAudio(); const b=await ctx.decodeAudioData(ab); remember(); addSample(b,name.slice(0,40)); pick('samples'); persist(); toast(`“${name}” added to the Samples track`);
-  }catch(err){ console.error(err); toast(`Could not import ${f.name}`); }
+    if (ext==='mid'||ext==='midi'){ remember(); importMidi(ab); toast(`MIDI-filen “${name}” er importeret`); return; }
+    if (ext==='json'){ remember(); await loadProject(JSON.parse(new TextDecoder().decode(ab))); toast(`Projektet “${name}” er åbnet`); return; }
+    ensureAudio(); const b=await ctx.decodeAudioData(ab); remember(); addSample(b,name.slice(0,40)); pick('samples'); persist(); toast(`“${name}” er tilføjet sporet Lyde`);
+  }catch(err){ console.error(err); toast(`${f.name} kunne ikke importeres`); }
 }
 
 // MIDI parser
@@ -620,9 +625,9 @@ async function loadProject(o){
 $('xProj').onclick=()=>{ const o=JSON.parse(strip()); o.sampleData={}; for(const s of P.samples){ const b=buffers.get(s.id); if(b) o.sampleData[s.id]=b64(new Uint8Array(wavBytes([b.getChannelData(0)],b.sampleRate))); } saveFile('blokbeat-song.json', new Blob([JSON.stringify(o)],{type:'application/json'})); };
 $('copyCode').onclick=async()=>{ const o=JSON.parse(strip()); o.samples=[]; for(const pt of Object.values(o.patterns)) pt.samples=[]; for(const t of TRACKS) if(o.tracks[t.id].inst.startsWith('sample:')) o.tracks[t.id].inst=t.insts[0][0];
   const code='BLOKBEAT1:'+b64(new TextEncoder().encode(JSON.stringify(o)));
-  try{ await navigator.clipboard.writeText(code); toast('Song code copied'); }catch(e){ $('code').hidden=false; $('code').value=code; $('code').select(); toast('Copy the code from the box'); } };
+  try{ await navigator.clipboard.writeText(code); toast('Sangkoden er kopieret'); }catch(e){ $('code').hidden=false; $('code').value=code; $('code').select(); toast('Kopiér koden fra feltet'); } };
 $('pasteCode').onclick=async()=>{ const ta=$('code'); if(ta.hidden||!ta.value.trim()){ ta.hidden=false; ta.value=''; ta.focus(); return; }
-  try{ const s=ta.value.trim().replace(/^(BLOKBEAT1|LOOPBOX1):/,''); remember(); await loadProject(JSON.parse(new TextDecoder().decode(unb64(s)))); ta.hidden=true; toast('Song loaded'); }catch(e){ toast('That code could not be read'); } };
+  try{ const s=ta.value.trim().replace(/^(BLOKBEAT1|LOOPBOX1):/,''); remember(); await loadProject(JSON.parse(new TextDecoder().decode(unb64(s)))); ta.hidden=true; toast('Sangen er indlæst'); }catch(e){ toast('Koden kunne ikke læses'); } };
 
 // ---------- export ----------
 function exportSeq(){ return $('what').value==='song' && P.song.length ? P.song.filter(id=>P.patterns[id]) : [P.cur,P.cur]; }
@@ -636,12 +641,12 @@ function wavBytes(chs,sr){ const n=chs[0].length, nc=chs.length, buf=new ArrayBu
   w(0,'RIFF'); v.setUint32(4,36+n*nc*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,nc,true); v.setUint32(24,sr,true); v.setUint32(28,sr*nc*2,true); v.setUint16(32,nc*2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*nc*2,true);
   let o=44; for(let i=0;i<n;i++) for(let c=0;c<nc;c++){ const x=Math.max(-1,Math.min(1,chs[c][i])); v.setInt16(o,x<0?x*0x8000:x*0x7fff,true); o+=2; } return buf; }
 const toWav = b => new Blob([wavBytes([b.getChannelData(0),b.getChannelData(1)],b.sampleRate)],{type:'audio/wav'});
-async function busy(btn,fn){ const t=btn.textContent; btn.disabled=true; btn.textContent='Working…'; try{ await fn(); }catch(e){ console.error(e); toast('Export failed: '+(e.message||e)); } btn.disabled=false; btn.textContent=t; }
+async function busy(btn,fn){ const t=btn.textContent; btn.disabled=true; btn.textContent='Arbejder…'; try{ await fn(); }catch(e){ console.error(e); toast('Eksporten mislykkedes: '+(e.message||e)); } btn.disabled=false; btn.textContent=t; }
 $('xWav').onclick=e=>busy(e.target,async()=>saveFile('blokbeat.wav',toWav(await render())));
 $('xStems').onclick=e=>busy(e.target,async()=>{ const files=[]; for(const t of TRACKS){ if(!Object.values(P.patterns).some(pt=>pt[t.id].length)) continue; files.push(['blokbeat-'+t.id+'.wav', new Uint8Array(await toWav(await render(t.id)).arrayBuffer())]); } saveFile('blokbeat-stems.zip', new Blob([zip(files)],{type:'application/zip'})); });
 let lameP;
 $('xMp3').onclick=e=>busy(e.target,async()=>{
-  lameP ??= new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'; s.onload=ok; s.onerror=()=>{ lameP=null; no(new Error('MP3 encoder did not load')); }; document.head.appendChild(s); });
+  lameP ??= new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js'; s.onload=ok; s.onerror=()=>{ lameP=null; no(new Error('MP3-koderen kunne ikke hentes')); }; document.head.appendChild(s); });
   await lameP; const b=await render(), enc=new lamejs.Mp3Encoder(2,b.sampleRate,192), out=[];
   const conv=d=>{ const a=new Int16Array(d.length); for(let i=0;i<d.length;i++){ const x=Math.max(-1,Math.min(1,d[i])); a[i]=x<0?x*0x8000:x*0x7fff; } return a; };
   const L=conv(b.getChannelData(0)), R=conv(b.getChannelData(1));
@@ -683,17 +688,19 @@ const dlP = window.claude?.use ? window.claude.use('downloads').catch(()=>null) 
 async function saveFile(name,blob){
   const dl = await Promise.race([dlP, new Promise(r=>setTimeout(()=>r(null),1500))]);
   if (dl){
-    try{ await dl.save({filename:name,data:blob}); toast('Saved '+name); return; }
+    try{ await dl.save({filename:name,data:blob}); toast(name+' er gemt'); return; }
     catch(e){
-      if (e?.code==='rejected_extension'){ try{ const z=new Blob([zip([[name,new Uint8Array(await blob.arrayBuffer())]])]); await dl.save({filename:name+'.zip',data:z}); toast(`Saved ${name} inside a zip (this viewer only allows some file types)`); return; }catch(e2){ if(e2?.code==='declined') return toast('Save cancelled'); } }
-      else if (e?.code==='declined') return toast('Save cancelled');
-      else if (e?.code==='rate_limited') return toast('One moment, then try again');
+      if (e?.code==='rejected_extension'){ try{ const z=new Blob([zip([[name,new Uint8Array(await blob.arrayBuffer())]])]); await dl.save({filename:name+'.zip',data:z}); toast(`${name} er gemt i en zip-fil (her er kun visse filtyper tilladt)`); return; }catch(e2){ if(e2?.code==='declined') return toast('Gemning annulleret'); } }
+      else if (e?.code==='declined') return toast('Gemning annulleret');
+      else if (e?.code==='rate_limited') return toast('Vent et øjeblik, og prøv igen');
     }
   }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('Downloading '+name);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('Henter '+name);
 }
 
 // ---------- boot ----------
+if (innerWidth<900){ let seen=false; try{ seen=!!sessionStorage.getItem('blokbeat.small'); }catch(e){} if(!seen) $('small').showModal(); }
+$('small').addEventListener('close',()=>{ try{ sessionStorage.setItem('blokbeat.small','1'); }catch(e){} });
 load();
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>JSON.parse(strip()));
