@@ -42,7 +42,6 @@ summary{cursor:pointer;list-style:none;padding:20px 0;display:flex;justify-conte
 summary:after{content:"+";color:var(--lime)}
 details[open] summary:after{content:"−"}
 details p{padding-bottom:18px}
-#installation>p{margin-top:var(--space-block)}
 dialog{padding:0;border:0;background:transparent}
 dialog::backdrop{background:#031115ed}
 dialog img{max-width:92vw;max-height:85vh;display:block}
