@@ -1,0 +1,71 @@
+@font-face{font-family:Barlow;src:url(Barlow-500.woff2);font-display:swap}
+@font-face{font-family:Display;src:url(BarlowCondensed-800.woff2);font-weight:800;font-display:swap}
+:root{
+ /* Touchlines selvstændige kampfarver */
+ --night:#081a1d;--lime:#ceff54;--white:#f8faf2;--grey:#bfd0cf;--line:#304748;--shade:#081a1d00;
+ --fs-sm:.875rem;--fs-base:1rem;--fs-lg:1.125rem;--fs-2xl:1.5rem;--radius-control:6px;--space-block:22px
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--white);font:var(--fs-base)/1.55 Barlow,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover,.shots a:hover h3{color:var(--lime)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:5px}
+.wrap,nav{width:min(88%,1240px);margin:auto}
+nav,footer,.brand,.downloads,.downloads a,.label{display:flex;align-items:center}
+nav,footer{gap:clamp(14px,3vw,40px);padding:18px 0}
+.brand,h1,h2,h3,summary,.downloads a{font:800 var(--fs-2xl)/1 Display,sans-serif}
+.brand,h1,h2,h3{text-transform:uppercase;transform:skewX(-9deg);transform-origin:left bottom}
+.brand{margin-right:auto;gap:8px;font-size:clamp(22px,2.4vw,32px)}
+.hero{background:linear-gradient(0deg,var(--night),var(--shade) 21%),linear-gradient(90deg,var(--night) 3%,#081a1de8 26%,var(--shade) 73%),url(kamp.webp) center 61%/cover}
+.hero .wrap{padding:clamp(50px,5vw,88px) 0 clamp(80px,7vw,120px)}
+.label{font-size:var(--fs-sm);letter-spacing:2px;text-transform:uppercase;color:var(--lime);gap:12px;margin:0}
+.label:before{content:"";width:32px;height:3px;background:currentColor}
+h1{font-size:clamp(84px,9vw,146px);line-height:.86;margin:24px 0 0;letter-spacing:-.025em;width:fit-content}
+h1 span{color:var(--lime)}
+.lead{max-width:435px;font-size:clamp(18px,1.55vw,22px);line-height:1.42;margin:26px 0}
+.downloads{gap:12px;flex-wrap:wrap}
+.downloads a{padding:15px 20px;gap:14px;background:var(--lime);color:var(--night);border-radius:var(--radius-control)}
+.downloads a+a{background:var(--white)}
+.downloads a:hover{transform:translateY(-3px)}
+svg{width:28px;fill:currentColor}
+small{display:block;font:var(--fs-sm)/1.2 Barlow,sans-serif;margin-top:5px}
+.meta,footer{font-size:var(--fs-sm);color:var(--grey)}
+h2{font-size:clamp(38px,4vw,64px);margin:0 0 28px}
+#billeder,#installation{padding:40px 0}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-block)}
+.shots img{width:100%;display:block;border-radius:var(--radius-control);cursor:zoom-in}
+.shots a:hover img{outline:2px solid var(--lime)}
+h3{margin:20px 0 10px;font-size:clamp(24px,2.2vw,34px)}
+.shots p,#installation p{margin:0;color:var(--grey);max-width:760px}
+details,footer{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:20px 0;display:flex;justify-content:space-between}
+summary:after{content:"+";color:var(--lime)}
+details[open] summary:after{content:"−"}
+details p{padding-bottom:18px}
+#installation>p{margin-top:var(--space-block)}
+dialog{padding:0;border:0;background:transparent}
+dialog::backdrop{background:#031115ed}
+dialog img{max-width:92vw;max-height:85vh;display:block}
+dialog button{position:absolute;right:5px;top:5px;width:44px;height:44px;border:0;background:var(--night);color:var(--white);font-size:var(--fs-2xl);cursor:pointer}
+@media(max-width:900px){
+ .hero{background-size:cover,cover,auto 100%;background-position:center,center,70% center;background-repeat:no-repeat}
+ .lead{max-width:54%}
+ .downloads a{padding:12px;gap:8px;font-size:var(--fs-lg)}
+}
+@media(max-width:680px){
+ nav{font-size:var(--fs-sm);padding:12px 0}
+ nav img{width:26px;height:30px}
+ .brand{gap:4px}
+ .wrap,nav{width:91%}
+ .hero{background:linear-gradient(0deg,var(--night) 1%,var(--shade) 55%),linear-gradient(90deg,#081a1dbb,var(--shade) 80%),url(kamp.webp) 70% top/cover;background-size:100% 72vw,100% 72vw,auto 72vw;background-repeat:no-repeat}
+ .hero .wrap{padding:28px 0 12px}
+ .label{font-size:var(--fs-sm);letter-spacing:1px;text-shadow:0 1px 5px var(--night)}
+ h1{font-size:16vw;margin:22vw 0 0}
+ .lead{max-width:none;margin:20px 0}
+ .downloads{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .downloads a{flex-direction:column;align-items:start;gap:10px;padding:14px 10px}
+ small{font-size:clamp(11px,3.2vw,14px)}
+ .shots{grid-template-columns:1fr;gap:32px}
+ footer{flex-wrap:wrap}
+}
+@media(max-width:370px){nav a:nth-child(2){display:none}.downloads{grid-template-columns:1fr}.downloads a{flex-direction:row;align-items:center}}
