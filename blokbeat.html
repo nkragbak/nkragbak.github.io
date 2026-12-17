@@ -88,6 +88,10 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .foot{padding:0 16px 30px;color:var(--mute);font-size:13px}
 kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
+#small{border:0;border-radius:16px;padding:22px;max-width:min(92vw,420px);background:var(--bg);color:var(--ink)}
+#small::backdrop{background:#000a}
+#small h2{margin-bottom:8px}
+#small p{margin:0 0 18px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){h1{font-size:28px}}
 </style>
@@ -175,6 +179,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
 <p class="foot">Blokbeat er en tidlig prototype af <a href="projekter.html">Niels Kragbak</a>. Alt kører i din browser, og intet bliver uploadet. Skrift: Rubik (SIL Open Font License, <a href="blokbeat/OFL.txt">licens</a>).</p>
 <div id="drop">Slip for at importere</div>
 <div id="toast" role="status"></div>
+<dialog id="small" aria-labelledby="smallT"><h2 id="smallT">Blokbeat er bedst på en stor skærm</h2><p>Gitteret, mixeren og optagelsen har brug for plads. Åbn Blokbeat på en computer for at få den bedste oplevelse.</p><form method="dialog"><button class="prim">Fortsæt alligevel</button></form></dialog>
 
 <script>
 {
@@ -472,7 +477,7 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2800); }
 
 document.addEventListener('keydown',e=>{
-  if (e.target.matches('input,select,textarea')) return;
+  if (e.target.matches('input,select,textarea') || $('small').open) return;
   if (e.code==='Space'){ e.preventDefault(); playing?stop():start(); }
   else if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); (e.shiftKey?$('redo'):$('undo')).click(); }
   else if (/^[1-5]$/.test(e.key)) pick(TRACKS[+e.key-1].id);
@@ -694,6 +699,8 @@ async function saveFile(name,blob){
 }
 
 // ---------- boot ----------
+if (innerWidth<900){ let seen=false; try{ seen=!!sessionStorage.getItem('blokbeat.small'); }catch(e){} if(!seen) $('small').showModal(); }
+$('small').addEventListener('close',()=>{ try{ sessionStorage.setItem('blokbeat.small','1'); }catch(e){} });
 load();
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>JSON.parse(strip()));
