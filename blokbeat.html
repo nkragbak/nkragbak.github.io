@@ -48,10 +48,14 @@ main{padding:14px 16px 28px}
 .tabbar{display:flex;gap:12px;align-items:flex-start}
 .tabbar .seg{flex:none}
 #gridwrap.stacked #scroller,#gridwrap.stacked #lscroll{max-height:78vh}
-.tab{flex:none;display:flex;align-items:center;gap:8px;border:2px solid transparent;background:var(--panel)}
+.tabw{flex:none;display:flex;align-items:center;gap:2px;padding-right:6px;border:2px solid transparent;border-radius:12px;background:var(--panel)}
+.tabw.sel{border-color:var(--ink)}
+.tabw.off .tab{opacity:.45}
+.tab{display:flex;align-items:center;gap:8px;background:none}
 .tab i{width:12px;height:12px;border-radius:4px;display:inline-block}
-.tab.sel{border-color:var(--ink)}
 .tab small{color:var(--mute);font-size:13px}
+.tabw .ms{min-height:32px;min-width:32px;padding:0 6px;font-size:13px;font-weight:700;background:var(--bg)}
+.tabw .ms[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gridwrap{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);display:grid;grid-template-columns:90px minmax(0,1fr);background:var(--bg)}
 #labels{position:relative;background:var(--panel);border-right:1px solid var(--line)}
 #labels canvas,#grid{display:block}
@@ -148,7 +152,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
     <div class="pats"><span class="note" style="margin:0">Mønstre</span><span id="pats" class="pats"></span><button id="addPat" title="Kopiér dette mønster til et nyt">+ Kopiér</button></div>
   </div>
   <div class="tools">
-    <div class="pats"><span class="note" style="margin:0">Sang</span><span id="song" class="pats"></span><span id="songAdd" class="pats"></span></div>
+    <div class="pats"><span class="note" style="margin:0" title="Rækkefølgen af mønstre, som spilles, når du vælger Afspil sang">Sang</span><span id="song" class="pats"></span><span id="songAdd" class="pats"></span><span class="note" style="margin:0">Rækkefølgen, som “Afspil sang” spiller. × fjerner, + tilføjer sidst.</span></div>
   </div>
 
   <div class="cols">
@@ -192,6 +196,8 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
       <dl class="keys">
         <dt><kbd>Mellemrum</kbd></dt><dd>Afspil eller stop</dd>
         <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Vælg spor</dd>
+        <dt><kbd>Shift 1</kbd>–<kbd>5</kbd></dt><dd>Mute eller unmute et spor</dd>
+        <dt><kbd>Alt 1</kbd>–<kbd>5</kbd></dt><dd>Solo et spor</dd>
         <dt><kbd>T</kbd> <kbd>S</kbd> <kbd>M</kbd></dt><dd>Værktøj: Tegn, Styrke, Markér</dd>
         <dt><kbd>V</kbd></dt><dd>Skift mellem Ét spor og Stablet</dd>
         <dt><kbd>Ctrl Z</kbd></dt><dd>Fortryd</dd>
@@ -592,10 +598,16 @@ $('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast
 $('inst').onchange=e=>{ remember(); P.tracks[sel].inst=e.target.value; renderTabs(); persist(); };
 $('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Højst 8 mønstre'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
 
+// Mute and solo: available on the track tabs, in the mixer and with Shift/Alt + 1–5
+const audible = tid => { const anySolo=TRACKS.some(t=>P.tracks[t.id].solo), s=P.tracks[tid]; return !s.mute && (!anySolo || s.solo); };
+function toggleMS(tid,key){ const s=P.tracks[tid]; s[key]=!s[key]; if(live) mixBus(live); renderTabs(); renderMix(); drawGrid(); persist();
+  const name=TRACKS.find(t=>t.id===tid).name; toast(key==='mute' ? (s.mute?`${name} er mutet`:`${name} spiller igen`) : (s.solo?`Solo på ${name}: kun solo-spor spiller`:`Solo slået fra på ${name}`)); }
 function renderTabs(){
   $('tabs').innerHTML = TRACKS.map((t,k)=>{ const inst=P.tracks[t.id].inst, nm = inst.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===inst)?.name||'Sample') : (t.insts.find(x=>x[0]===inst)||t.insts[0])[1];
-    return `<button class="tab ${t.id===sel?'sel':''}" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}"><i style="background:var(--${t.id})"></i>${t.name} <small>${t.id==='samples'?P.samples.length+(P.samples.length===1?' sample':' samples'):esc(nm)}</small></button>`; }).join('');
+    const s=P.tracks[t.id];
+    return `<div class="tabw ${t.id===sel?'sel':''} ${audible(t.id)?'':'off'}"><button class="tab" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}" title="${t.id==='samples'?P.samples.length+(P.samples.length===1?' sample':' samples'):esc(nm)}"><i style="background:var(--${t.id})"></i>${t.name}${t.id==='samples'&&P.samples.length?` <small>${P.samples.length}</small>`:''}</button><button class="ms" data-m="mute" data-t="${t.id}" aria-pressed="${s.mute}" title="Mute ${t.name} (Shift ${k+1})" aria-label="Mute ${t.name}">M</button><button class="ms" data-m="solo" data-t="${t.id}" aria-pressed="${s.solo}" title="Solo ${t.name} (Alt ${k+1})" aria-label="Solo ${t.name}">S</button></div>`; }).join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>pick(b.dataset.t));
+  $('tabs').querySelectorAll('.ms').forEach(b=>b.onclick=()=>toggleMS(b.dataset.t,b.dataset.m));
   const t=TRACKS.find(t=>t.id===sel);
   let opts=t.insts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
   if (['bass','keys','melody'].includes(sel)) opts += P.samples.map(s=>`<option value="sample:${s.id}">Din lyd: ${esc(s.name)}</option>`).join('');
@@ -620,7 +632,7 @@ function renderMix(){
   $('mix').innerHTML = TRACKS.map(t=>{ const s=P.tracks[t.id]; const sl=(k,lab,min,max,st)=>`<label>${lab} <input type="range" data-t="${t.id}" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${s[k]}"></label>`;
     return `<div class="strip" style="border-color:var(--${t.id})"><b>${t.name}<span class="ms"><button data-m="mute" data-t="${t.id}" class="${s.mute?'on':''}">Mute</button> <button data-m="solo" data-t="${t.id}" class="${s.solo?'on':''}">Solo</button></span></b>${sl('vol','Volume',0,1.2,.01)}${sl('pan','Pan',-1,1,.01)}${sl('rev','Reverb',0,1,.01)}${sl('dly','Delay',0,.8,.01)}</div>`; }).join('');
   $('mix').querySelectorAll('input').forEach(i=>{ i.onpointerdown=remember; i.oninput=()=>{ P.tracks[i.dataset.t][i.dataset.k]=+i.value; if(live) mixBus(live); persist(); }; });
-  $('mix').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const s=P.tracks[b.dataset.t]; s[b.dataset.m]=!s[b.dataset.m]; b.classList.toggle('on'); if(live) mixBus(live); drawGrid(); persist(); });
+  $('mix').querySelectorAll('button').forEach(b=>b.onclick=()=>toggleMS(b.dataset.t,b.dataset.m));
 }
 function renderAll(){
   $('bpm').value=P.bpm; $('swing').value=P.swing; $('root').value=P.root; $('scale').value=P.scale; $('bars').value=P.bars; $('mode').value=P.mode;
@@ -642,6 +654,7 @@ document.addEventListener('keydown',e=>{
   else if (mod && k==='v' && clip){ e.preventDefault(); doPaste(); }
   else if ((e.key==='Delete'||e.key==='Backspace') && selR && tool==='sel'){ e.preventDefault(); doDel(); }
   else if (e.key==='Escape' && selR){ selR=null; selInfo(); drawGrid(); }
+  else if ((e.shiftKey||e.altKey) && !mod && /^Digit[1-5]$/.test(e.code)){ e.preventDefault(); toggleMS(TRACKS[+e.code.slice(5)-1].id, e.shiftKey?'mute':'solo'); }
   else if (mod || e.altKey) return;
   else if (k==='v') setView(stacked?'single':'stack');
   else if (k==='t') setTool('draw'); else if (k==='s') setTool('vel'); else if (k==='m') setTool('sel');
