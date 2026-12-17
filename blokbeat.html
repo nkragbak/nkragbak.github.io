@@ -59,6 +59,15 @@ main{padding:14px 16px 28px}
 .tools{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .pats{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pat{min-width:44px;font-weight:700}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button kbd{background:none;padding:0;margin-left:6px;opacity:.6;font:inherit;font-size:12px}
+.seg{display:inline-flex;gap:2px}
+.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
+#selbar{justify-content:flex-start}
+#selbar[hidden]{display:none}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0;font-size:14px;align-items:baseline}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--mute)}
 .chip{display:inline-flex;align-items:center;gap:2px;background:var(--panel);border-radius:10px;padding-left:12px;font-weight:700}
 .chip button{min-height:36px;padding:0 10px;background:transparent;color:var(--mute)}
 .chip.now{background:var(--acc);color:#fff}.chip.now button{color:#fff}
@@ -116,15 +125,21 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
   </div>
   <div class="tools">
     <div class="row">
-      <button id="tDraw" class="on">Tegn</button>
-      <button id="tVel">Styrke</button>
+      <button id="tDraw" class="on" title="Tegn (T)">Tegn</button>
+      <button id="tVel" title="Styrke (S)">Styrke</button>
+      <button id="tSel" title="Markér (M)">Markér</button>
       <button id="chord" hidden>Akkordtilstand</button>
       <select id="inst" aria-label="Instrument"></select>
     </div>
     <div class="row">
-      <button id="undo">Fortryd</button><button id="redo">Gentag</button>
+      <button id="undo" title="Fortryd (Ctrl Z)">Fortryd</button><button id="redo" title="Gendan (Ctrl Shift Z)">Gendan</button>
       <button id="clear">Ryd spor</button><button id="clearAll">Ryd alle spor</button>
     </div>
+  </div>
+  <div class="tools row" id="selbar" hidden>
+    <span class="seg" role="group" aria-label="Markeringen gælder"><button id="scTrack" aria-pressed="true">Dette spor</button><button id="scAll" aria-pressed="false">Alle spor</button></span>
+    <button id="sDup">Gentag <kbd>Ctrl D</kbd></button><button id="sCopy">Kopiér <kbd>Ctrl C</kbd></button><button id="sPaste">Indsæt <kbd>Ctrl V</kbd></button><button id="sDel">Slet <kbd>Delete</kbd></button>
+    <span class="note" id="selInfo" style="margin:0">Træk hen over gitteret for at markere et område.</span>
   </div>
   <div class="tools">
     <div class="pats"><span class="note" style="margin:0">Mønstre</span><span id="pats" class="pats"></span><button id="addPat" title="Kopiér dette mønster til et nyt">+ Kopiér</button></div>
@@ -167,6 +182,24 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
       <textarea id="code" hidden placeholder="Indsæt en sangkode her, og tryk på Indlæs sangkode igen"></textarea>
       <p class="note">En sangkode er almindelig tekst, du kan indsætte i en chat eller mail. Den indeholder dine noder og indstillinger, men ikke optagede lyde. Brug projektfilen til at gemme dem.</p>
     </section></div>
+
+    <div class="card"><section>
+      <h2>Genveje</h2>
+      <p class="sub">Tastatur og mus i Blokbeat.</p>
+      <dl class="keys">
+        <dt><kbd>Mellemrum</kbd></dt><dd>Afspil eller stop</dd>
+        <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Vælg spor</dd>
+        <dt><kbd>T</kbd> <kbd>S</kbd> <kbd>M</kbd></dt><dd>Værktøj: Tegn, Styrke, Markér</dd>
+        <dt><kbd>Ctrl Z</kbd></dt><dd>Fortryd</dd>
+        <dt><kbd>Ctrl Shift Z</kbd></dt><dd>Gendan</dd>
+        <dt><kbd>Ctrl D</kbd></dt><dd>Gentag markeringen lige efter sig selv</dd>
+        <dt><kbd>Ctrl C</kbd> / <kbd>Ctrl V</kbd></dt><dd>Kopiér markeringen / indsæt ved markeringen</dd>
+        <dt><kbd>Delete</kbd></dt><dd>Slet noderne i markeringen</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Fjern markeringen</dd>
+        <dt>Træk</dt><dd>Gør en node længere, eller markér et område. Markeringen følger slagene; hold <kbd>Alt</kbd> for enkelte trin.</dd>
+        <dt>Højreklik</dt><dd>Fjern en node</dd>
+      </dl>
+    </section></div>
   </div>
 
   <section>
@@ -175,7 +208,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
     <div class="mix" id="mix"></div>
   </section>
 </main>
-<p class="foot">Genveje: <kbd>Mellemrum</kbd> afspil eller stop, <kbd>Ctrl Z</kbd> fortryd, <kbd>Ctrl Shift Z</kbd> gentag, <kbd>1</kbd>–<kbd>5</kbd> vælg spor. Højreklik på en node for at fjerne den. Din sang gemmes i denne browser. Optagede lyde gemmes kun i projektfiler.</p>
+<p class="foot">Din sang gemmes i denne browser. Optagede lyde gemmes kun i projektfiler.</p>
 <p class="foot">Blokbeat er en tidlig prototype af <a href="projekter.html">Niels Kragbak</a>. Alt kører i din browser, og intet bliver uploadet. Skrift: Rubik (SIL Open Font License, <a href="blokbeat/OFL.txt">licens</a>).</p>
 <div id="drop">Slip for at importere</div>
 <div id="toast" role="status"></div>
@@ -435,7 +468,9 @@ function drawGrid(){
     gx.globalAlpha=[.45,.8,1][n.v]; gx.fillStyle=col; gx.beginPath(); gx.roundRect? gx.roundRect(x,y,w,h,Math.min(6,h/2)) : gx.rect(x,y,w,h); gx.fill();
     if (playStep>=n.s && playStep<n.s+len){ gx.globalAlpha=.5; gx.fillStyle='#fff'; gx.fill(); }
     gx.globalAlpha=1; }
+  if (tool==='sel' && selR){ const x=selR.a*cellW, w=(selR.b-selR.a)*cellW; gx.fillStyle=col+'2a'; gx.fillRect(x,0,w,H); gx.strokeStyle=col; gx.lineWidth=2; gx.strokeRect(x+1,1,w-2,H-2); gx.lineWidth=1; }
 }
+function setSel(s0,s1,fine){ let a=Math.min(s0,s1), b=Math.max(s0,s1)+1; if(!fine){ a=Math.floor(a/4)*4; b=Math.ceil(b/4)*4; } selR={a,b:Math.min(b,steps())}; selInfo(); drawGrid(); }
 function drawLabels(){
   const H=lab.height/(devicePixelRatio||1), css=getComputedStyle(document.body);
   lx.clearRect(0,0,90,H); lx.font='500 12px Rubik, sans-serif'; lx.textBaseline='middle';
@@ -458,7 +493,9 @@ function cellAt(e){ const r=grid.getBoundingClientRect(); return {s:Math.max(0,M
 const noteAt = (p,s) => pat()[sel].find(n=>n.p===p && s>=n.s && s<n.s+(sel==='drums'?1:n.l));
 grid.addEventListener('contextmenu',e=>{ e.preventDefault(); const {s,i}=cellAt(e), r=rows[i]; if(!r) return; const n=noteAt(r.p,s); if(n){ remember(); pat()[sel].splice(pat()[sel].indexOf(n),1); changed(); }});
 grid.addEventListener('pointerdown',e=>{
-  if (e.button!==0) return; const {s,i}=cellAt(e), r=rows[i]; if(!r) return;
+  if (e.button!==0) return; const {s,i}=cellAt(e), r=rows[i];
+  if (tool==='sel'){ grid.setPointerCapture(e.pointerId); drag={mode:'sel',from:s,fine:e.altKey}; setSel(s,s,e.altKey); return; }
+  if(!r) return;
   grid.setPointerCapture(e.pointerId); remember();
   const list=pat()[sel], hit=noteAt(r.p,s);
   if (tool==='vel'){ if(hit){ hit.v=(hit.v+1)%3; preview(sel,hit.p,hit.v); changed(); } return; }
@@ -471,6 +508,7 @@ grid.addEventListener('pointerdown',e=>{
 });
 grid.addEventListener('pointermove',e=>{
   if(!drag) return; const {s}=cellAt(e);
+  if (drag.mode==='sel'){ setSel(drag.from,s,drag.fine||e.altKey); return; }
   if (drag.mode==='paint'){ if(s!==drag.last){ drag.moved=true; drag.last=s; if(sel==='drums' && !noteAt(drag.row,s)){ pat()[sel].push({p:drag.row,s,l:1,v:1}); preview(sel,drag.row,1); } else if(sel==='samples'){ drag.notes[0].l=Math.max(1,s-drag.notes[0].s+1);} changed(); } return; }
   if (s!==drag.start) drag.moved=true;
   for (const n of drag.notes){ const nl=Math.max(1,s-n.s+1); if(nl!==n.l){ n.l=Math.min(nl,steps()-n.s); } }
@@ -490,8 +528,32 @@ $('root').onchange = e=>{ remember(); P.root=+e.target.value; snapToScale(); lay
 $('scale').onchange = e=>{ remember(); P.scale=e.target.value; snapToScale(); layout(); persist(); };
 $('bars').onchange = e=>{ remember(); P.bars=+e.target.value; for(const pt of Object.values(P.patterns)) for(const k in pt) pt[k]=pt[k].filter(n=>n.s<steps()).map(n=>({...n,l:Math.min(n.l,steps()-n.s)})); layout(); persist(); };
 $('mode').onchange = e=>{ P.mode=e.target.value; persist(); if(playing){ stop(); start(); } };
-$('tDraw').onclick=()=>{ tool='draw'; $('tDraw').classList.add('on'); $('tVel').classList.remove('on'); };
-$('tVel').onclick=()=>{ tool='vel'; $('tVel').classList.add('on'); $('tDraw').classList.remove('on'); toast('Klik på noder for at skifte mellem svag, normal og kraftig'); };
+function setTool(t){ tool=t; for(const [k,id] of [['draw','tDraw'],['vel','tVel'],['sel','tSel']]) $(id).classList.toggle('on',k===t); $('selbar').hidden = t!=='sel'; grid.style.cursor = t==='sel'?'text':'crosshair';
+  if(t==='vel') toast('Klik på noder for at skifte mellem svag, normal og kraftig'); if(t==='sel'&&!selR) toast('Træk hen over gitteret for at markere et område'); drawGrid(); }
+$('tDraw').onclick=()=>setTool('draw'); $('tVel').onclick=()=>setTool('vel'); $('tSel').onclick=()=>setTool('sel');
+
+// ---------- selection: mark a time range, then repeat, copy, paste or delete it ----------
+let selR=null, scope='track', clip=null;
+const scopeTracks = () => scope==='all' ? TRACKS.map(t=>t.id) : [sel];
+const beatPos = s => `${Math.floor(s/16)+1}.${Math.floor(s%16/4)+1}`;
+function setScope(v){ scope=v; $('scTrack').setAttribute('aria-pressed',v==='track'); $('scAll').setAttribute('aria-pressed',v==='all'); selInfo(); }
+$('scTrack').onclick=()=>setScope('track'); $('scAll').onclick=()=>setScope('all');
+function selInfo(){ $('selInfo').textContent = selR ? `Markeret: takt ${beatPos(selR.a)}–${beatPos(selR.b-1)}, ${scope==='all'?'alle spor':'sporet '+TRACKS.find(t=>t.id===sel).name}` + (clip?` · Udklipsholder: ${clip.len/4} slag`:'') : 'Træk hen over gitteret for at markere et område.'; }
+function needSel(){ if(selR&&selR.a>=steps()) selR=null; if(selR) return true; setTool('sel'); toast('Markér et område først'); return false; }
+function cutRange(tids,a,b){ for(const tid of tids) pat()[tid]=pat()[tid].filter(n=>n.s<a||n.s>=b); }
+function place(src,len,at){ // src: {tid:[notes with s relative to 0]}; replaces what is in [at, at+len)
+  const n=steps(); let lost=0; cutRange(Object.keys(src),at,Math.min(at+len,n));
+  for(const [tid,list] of Object.entries(src)) for(const x of list){ const s=at+x.s; if(s>=n){ lost++; continue; } pat()[tid].push({...x,s,l:Math.min(x.l,n-s)}); }
+  if(lost) toast(`${lost} node${lost>1?'r':''} lå efter mønstrets slutning og blev skåret fra`);
+}
+function grab(){ const out={}; for(const tid of scopeTracks()) out[tid]=pat()[tid].filter(n=>n.s>=selR.a&&n.s<selR.b).map(n=>({...n,s:n.s-selR.a})); return out; }
+function doCopy(){ if(!needSel()) return; clip={len:selR.b-selR.a,tracks:grab()}; selInfo(); toast('Kopieret. Markér, hvor det skal ind, og tryk Indsæt'); }
+function doPaste(){ if(!clip) return toast('Udklipsholderen er tom. Markér noget, og tryk Kopiér først'); if(!needSel()) return; if(selR.a>=steps()) return;
+  remember(); place(clip.tracks,clip.len,selR.a); selR={a:selR.a,b:Math.min(steps(),selR.a+clip.len)}; selInfo(); changed(); }
+function doDup(){ if(!needSel()) return; const len=selR.b-selR.a; if(selR.b>=steps()) return toast('Der er ikke plads efter markeringen. Vælg flere takter øverst'); 
+  remember(); place(grab(),len,selR.b); selR={a:selR.b,b:Math.min(steps(),selR.b+len)}; selInfo(); changed(); }
+function doDel(){ if(!needSel()) return; remember(); cutRange(scopeTracks(),selR.a,selR.b); changed(); }
+$('sDup').onclick=doDup; $('sCopy').onclick=doCopy; $('sPaste').onclick=doPaste; $('sDel').onclick=doDel;
 $('chord').onclick=()=>{ chordMode=!chordMode; $('chord').classList.toggle('on',chordMode); if(chordMode) toast('Hvert klik sætter nu en akkord med tre toner fra skalaen'); };
 $('clear').onclick=()=>{ remember(); pat()[sel]=[]; changed(); };
 $('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast('Mønster '+P.cur+' er allerede tomt'); remember(); for(const t of TRACKS) pat()[t.id]=[]; changed(); toast('Alle spor i mønster '+P.cur+' er ryddet. Tryk på Fortryd for at få dem tilbage'); };
@@ -509,7 +571,7 @@ function renderTabs(){
   $('chord').hidden = sel!=='keys';
   document.documentElement.style.setProperty('--acc', COLOR(sel));
 }
-function pick(id){ sel=id; renderTabs(); layout(); }
+function pick(id){ sel=id; renderTabs(); layout(); selInfo(); }
 function renderPats(){
   $('pats').innerHTML = Object.keys(P.patterns).map(id=>`<button class="pat ${id===P.cur?'on':''}" data-p="${id}">${id}</button>`).join('');
   $('pats').querySelectorAll('button').forEach(b=>b.onclick=()=>{ P.cur=b.dataset.p; renderPats(); layout(); persist(); });
@@ -539,8 +601,17 @@ let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.
 
 document.addEventListener('keydown',e=>{
   if (e.target.matches('input,select,textarea') || $('small').open) return;
+  const mod=e.ctrlKey||e.metaKey, k=e.key.toLowerCase();
   if (e.code==='Space'){ e.preventDefault(); playing?stop():start(); }
-  else if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); (e.shiftKey?$('redo'):$('undo')).click(); }
+  else if (mod && k==='z'){ e.preventDefault(); (e.shiftKey?$('redo'):$('undo')).click(); }
+  else if (mod && k==='y'){ e.preventDefault(); $('redo').click(); }
+  else if (mod && k==='d'){ e.preventDefault(); doDup(); }
+  else if (mod && k==='c' && selR && !String(getSelection())){ e.preventDefault(); doCopy(); }
+  else if (mod && k==='v' && clip){ e.preventDefault(); doPaste(); }
+  else if ((e.key==='Delete'||e.key==='Backspace') && selR && tool==='sel'){ e.preventDefault(); doDel(); }
+  else if (e.key==='Escape' && selR){ selR=null; selInfo(); drawGrid(); }
+  else if (mod || e.altKey) return;
+  else if (k==='t') setTool('draw'); else if (k==='s') setTool('vel'); else if (k==='m') setTool('sel');
   else if (/^[1-5]$/.test(e.key)) pick(TRACKS[+e.key-1].id);
 });
 
@@ -760,6 +831,7 @@ async function saveFile(name,blob){
 }
 
 // ---------- boot ----------
+if (/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)){ document.querySelectorAll('kbd').forEach(k=>k.textContent=k.textContent.replace('Ctrl','⌘')); document.querySelectorAll('[title]').forEach(b=>b.title=b.title.replace('Ctrl','⌘')); }
 if (innerWidth<900){ let seen=false; try{ seen=!!sessionStorage.getItem('blokbeat.small'); }catch(e){} if(!seen) $('small').showModal(); }
 $('small').addEventListener('close',()=>{ try{ sessionStorage.setItem('blokbeat.small','1'); }catch(e){} });
 load();
