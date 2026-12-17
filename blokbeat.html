@@ -119,7 +119,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
     </div>
     <div class="row">
       <button id="undo">Undo</button><button id="redo">Redo</button>
-      <button id="clear">Clear track</button>
+      <button id="clear">Clear track</button><button id="clearAll">Clear all tracks</button>
     </div>
   </div>
   <div class="tools">
@@ -428,6 +428,7 @@ $('tDraw').onclick=()=>{ tool='draw'; $('tDraw').classList.add('on'); $('tVel').
 $('tVel').onclick=()=>{ tool='vel'; $('tVel').classList.add('on'); $('tDraw').classList.remove('on'); toast('Click notes to cycle soft, normal and loud'); };
 $('chord').onclick=()=>{ chordMode=!chordMode; $('chord').classList.toggle('on',chordMode); if(chordMode) toast('Each click now places a three-note chord from the scale'); };
 $('clear').onclick=()=>{ remember(); pat()[sel]=[]; changed(); };
+$('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast('Pattern '+P.cur+' is already empty'); remember(); for(const t of TRACKS) pat()[t.id]=[]; changed(); toast('Cleared all tracks in pattern '+P.cur+'. Press Undo to bring them back'); };
 $('inst').onchange=e=>{ remember(); P.tracks[sel].inst=e.target.value; renderTabs(); persist(); };
 $('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Up to 8 patterns'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
 
