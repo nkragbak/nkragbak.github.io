@@ -136,7 +136,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
       <button id="tVel" title="Styrke (S)">Styrke</button>
       <button id="tSel" title="Markér (M)">Markér</button>
       <button id="chord" hidden>Akkordtilstand</button>
-      <select id="inst" aria-label="Instrument"></select>
+      <select id="inst" aria-label="Lyd til nye noder" title="Lyd til nye noder"></select><button id="instAll" title="Giv alle noder i sporet denne lyd, i alle mønstre">Brug på hele sporet</button>
     </div>
     <div class="row">
       <button id="undo" title="Fortryd (Ctrl Z)">Fortryd</button><button id="redo" title="Gendan (Ctrl Shift Z)">Gendan</button>
@@ -145,7 +145,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
   </div>
   <div class="tools row" id="selbar" hidden>
     <span class="seg" role="group" aria-label="Markeringen gælder"><button id="scTrack" aria-pressed="true">Dette spor</button><button id="scAll" aria-pressed="false">Alle spor</button></span>
-    <button id="sDup">Gentag <kbd>Ctrl D</kbd></button><button id="sCopy">Kopiér <kbd>Ctrl C</kbd></button><button id="sPaste">Indsæt <kbd>Ctrl V</kbd></button><button id="sDel">Slet <kbd>Delete</kbd></button>
+    <button id="sDup">Gentag <kbd>Ctrl D</kbd></button><button id="sCopy">Kopiér <kbd>Ctrl C</kbd></button><button id="sPaste">Indsæt <kbd>Ctrl V</kbd></button><button id="sDel">Slet <kbd>Delete</kbd></button><button id="sInst" title="Giv noderne i markeringen den valgte lyd">Skift lyd</button>
     <span class="note" id="selInfo" style="margin:0">Træk hen over gitteret for at markere et område.</span>
   </div>
   <div class="tools">
@@ -368,8 +368,8 @@ function drum(c,dest,i,t,v,soft){
       burst(c,t,dur,filt(c,'highpass',8000,.7,out),soft?.32:.18); break; }
   }
 }
-function note(bus,tid,p,t,dur,v){
-  const c=bus.c, dest=bus.tr[tid].in, inst=P.tracks[tid].inst, G=[.42,.72,1][v??1], end=t+dur;
+function note(bus,tid,p,t,dur,v,ni){
+  const c=bus.c, dest=bus.tr[tid].in, inst=ni||P.tracks[tid].inst, G=[.42,.72,1][v??1], end=t+dur;
   if (tid==='drums') return drum(c,dest,p,t,v??1,inst==='acoustic');
   if (tid==='samples' || inst.startsWith('sample:')) {
     const id = tid==='samples' ? p : inst.slice(7), buf=buffers.get(id); if(!buf) return;
@@ -419,7 +419,18 @@ function note(bus,tid,p,t,dur,v){
       const g2=gainTo(c,amp,0); g2.gain.setValueAtTime(.25,t); g2.gain.setTargetAtTime(0,t,.25); osc(c,'sine',f*4.2,t,t+1.5,g2); break; }
   }
 }
-const preview = (tid,p,v) => { ensureAudio(); note(live,tid,p,ctx.currentTime+.01,.25,v); };
+const preview = (tid,p,v,i) => { ensureAudio(); note(live,tid,p,ctx.currentTime+.01,.25,v,i); };
+// Variants: each note keeps the sound it was drawn with (n.i). The instrument menu
+// picks the sound for new notes. A small white shape on the note shows its variant
+// whenever a track mixes more than one sound in the pattern.
+const SHAPES='●▲■◆';
+const variants = tid => { const t=TRACKS.find(t=>t.id===tid); return t.insts.map(x=>x[0]).concat(['bass','keys','melody'].includes(tid)?P.samples.map(s=>'sample:'+s.id):[]); };
+const instName = (tid,i) => i?.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===i)?.name||'Sample') : (TRACKS.find(t=>t.id===tid).insts.find(x=>x[0]===i)||[0,i])[1];
+function fillInst(){ for(const pt of Object.values(P.patterns)) for(const t of TRACKS){ if(t.id==='samples') continue; for(const n of pt[t.id]){ if(n.i?.startsWith('sample:')&&!buffers.has(n.i.slice(7))) n.i=t.insts[0][0]; n.i ??= P.tracks[t.id].inst; } } }
+function mark(g,k,cx,cy,r){ g.beginPath(); const sh=k%4;
+  if(sh===0) g.arc(cx,cy,r,0,7); else if(sh===1){ g.moveTo(cx,cy-r); g.lineTo(cx+r,cy+r*.8); g.lineTo(cx-r,cy+r*.8); g.closePath(); }
+  else if(sh===2) g.rect(cx-r*.85,cy-r*.85,r*1.7,r*1.7); else { g.moveTo(cx,cy-r*1.15); g.lineTo(cx+r,cy); g.lineTo(cx,cy+r*1.15); g.lineTo(cx-r,cy); g.closePath(); }
+  g.fillStyle='#fff'; g.fill(); g.lineWidth=1; g.strokeStyle='rgba(0,0,0,.55)'; g.stroke(); }
 
 // ---------- sequencer ----------
 let playing=false, nextT=0, pos=0, timer, queue=[], clickUntil=0;
@@ -427,7 +438,7 @@ const stepDur = () => 60/P.bpm/4;
 const sequence = () => P.mode==='song' && P.song.length ? P.song.filter(id=>P.patterns[id]) : [P.cur];
 function scheduleStep(bus,pid,s,t){
   const pt=P.patterns[pid], sd=stepDur();
-  for (const t2 of TRACKS) for (const n of pt[t2.id]) if (n.s===s) note(bus,t2.id,n.p,t,n.l*sd,n.v);
+  for (const t2 of TRACKS) for (const n of pt[t2.id]) if (n.s===s) note(bus,t2.id,n.p,t,n.l*sd,n.v,n.i);
 }
 function swingOff(s){ return s%2 ? P.swing/100*stepDur()*.66 : 0; }
 function tick(){
@@ -486,11 +497,12 @@ function drawGrid(){
     for (let s=0;s<=steps();s++){ if(!L.open && s%4) continue; gx.strokeStyle = s%16===0? (dark?'#ffffff55':'#00000055') : s%4===0? (dark?'#ffffff26':'#00000024') : (dark?'#ffffff0d':'#0000000d'); gx.beginPath(); gx.moveTo(s*cellW+.5,top); gx.lineTo(s*cellW+.5,bot); gx.stroke(); }
     if (L.ch>=10){ gx.strokeStyle=dark?'#ffffff12':'#00000012'; for (let i=0;i<=L.rows.length;i++){ gx.beginPath(); gx.moveTo(0,top+i*L.ch+.5); gx.lineTo(W,top+i*L.ch+.5); gx.stroke(); } }
     if (!L.rows.length && stacked){ gx.fillStyle=css.color; gx.globalAlpha=.55; gx.font='13px Rubik, sans-serif'; gx.textBaseline='middle'; gx.fillText('Ingen samples endnu. Optag eller importér en lyd længere nede.',10,top+L.h/2); gx.globalAlpha=1; }
-    const pad=L.ch>=12?2:1, rad=L.ch>=12?6:2;
+    const pad=L.ch>=12?2:1, rad=L.ch>=12?6:2, vs=variants(L.tid), mixed=L.ch>=12 && new Set(pat()[L.tid].map(n=>n.i)).size>1;
     for (const n of pat()[L.tid]){ const i=L.idx.get(n.p); if(i===undefined) continue;
       const len = L.tid==='drums'?1:n.l, x=n.s*cellW+pad, y=top+i*L.ch+pad, w=len*cellW-2*pad, h=L.ch-2*pad;
       gx.globalAlpha=[.45,.8,1][n.v]*(muted?.35:1); gx.fillStyle=col; gx.beginPath(); gx.roundRect? gx.roundRect(x,y,w,h,Math.min(rad,h/2)) : gx.rect(x,y,w,h); gx.fill();
       if (playStep>=n.s && playStep<n.s+len){ gx.globalAlpha=.5; gx.fillStyle='#fff'; gx.fill(); }
+      gx.globalAlpha=muted?.5:1; if (mixed){ const r=Math.min(4.5,h/4); mark(gx,Math.max(0,vs.indexOf(n.i)),x+w-r-3,y+r+3,r); }
       gx.globalAlpha=1; }
     if (tool==='sel' && selR && (scope==='all' || L.tid===sel)){ const x=selR.a*cellW, w=(selR.b-selR.a)*cellW; gx.fillStyle=col+'2a'; gx.fillRect(x,top,w,L.h); gx.strokeStyle=col; gx.lineWidth=2; gx.strokeRect(x+1,top+1,w-2,L.h-2); gx.lineWidth=1; }
   }
@@ -534,19 +546,20 @@ grid.addEventListener('pointerdown',e=>{
   const r=L?.rows[i]; if(!r) return; const tid=L.tid;
   grid.setPointerCapture(e.pointerId); remember();
   const list=pat()[tid], hit=noteAt(tid,r.p,s);
-  if (tool==='vel'){ if(hit){ hit.v=(hit.v+1)%3; preview(tid,hit.p,hit.v); changed(); } return; }
+  if (tool==='vel'){ if(hit){ hit.v=(hit.v+1)%3; preview(tid,hit.p,hit.v,hit.i); changed(); } return; }
+  const pen = tid==='samples' ? undefined : P.tracks[tid].inst;
   if (hit){ drag={mode:'resize',tid,notes:[hit],start:s,moved:false}; return; }
-  if (tid==='drums' || tid==='samples'){ const n={p:r.p,s,l:tid==='samples'?4:1,v:1}; list.push(n); preview(tid,r.p,1); drag={mode:'paint',tid,row:r.p,last:s,notes:[n],start:s,moved:false}; changed(); return; }
+  if (tid==='drums' || tid==='samples'){ const n={p:r.p,s,l:tid==='samples'?4:1,v:1}; if(pen) n.i=pen; list.push(n); preview(tid,r.p,1,pen); drag={mode:'paint',tid,row:r.p,last:s,notes:[n],start:s,moved:false}; changed(); return; }
   const ps = (tid==='keys'&&chordMode) ? [i,i-2,i-4].map(k=>L.rows[k]?.p).filter(p=>p!==undefined) : [r.p];
-  const made = ps.filter(p=>!noteAt(tid,p,s)).map(p=>({p,s,l:1,v:1}));
-  made.forEach(n=>{ list.push(n); preview(tid,n.p,1); });
+  const made = ps.filter(p=>!noteAt(tid,p,s)).map(p=>({p,s,l:1,v:1,i:pen}));
+  made.forEach(n=>{ list.push(n); preview(tid,n.p,1,pen); });
   drag={mode:'new',tid,notes:made,start:s,moved:true}; changed();
 });
 grid.addEventListener('pointermove',e=>{
   if(!drag) return; const {s}=cellAt(e);
   if (drag.mode==='sel'){ setSel(drag.from,s,drag.fine||e.altKey); return; }
   const tid=drag.tid;
-  if (drag.mode==='paint'){ if(s!==drag.last){ drag.moved=true; drag.last=s; if(tid==='drums' && !noteAt(tid,drag.row,s)){ pat()[tid].push({p:drag.row,s,l:1,v:1}); preview(tid,drag.row,1); } else if(tid==='samples'){ drag.notes[0].l=Math.max(1,s-drag.notes[0].s+1);} changed(); } return; }
+  if (drag.mode==='paint'){ if(s!==drag.last){ drag.moved=true; drag.last=s; if(tid==='drums' && !noteAt(tid,drag.row,s)){ const i=P.tracks.drums.inst; pat()[tid].push({p:drag.row,s,l:1,v:1,i}); preview(tid,drag.row,1,i); } else if(tid==='samples'){ drag.notes[0].l=Math.max(1,s-drag.notes[0].s+1);} changed(); } return; }
   if (s!==drag.start) drag.moved=true;
   for (const n of drag.notes){ const nl=Math.max(1,s-n.s+1); if(nl!==n.l){ n.l=Math.min(nl,steps()-n.s); } }
   changed();
@@ -591,11 +604,13 @@ function doPaste(){ if(!clip) return toast('Udklipsholderen er tom. Markér noge
 function doDup(){ if(!needSel()) return; const len=selR.b-selR.a; if(selR.b>=steps()) return toast('Der er ikke plads efter markeringen. Vælg flere takter øverst'); 
   remember(); place(grab(),len,selR.b); selR={a:selR.b,b:Math.min(steps(),selR.b+len)}; selInfo(); changed(); }
 function doDel(){ if(!needSel()) return; remember(); cutRange(scopeTracks(),selR.a,selR.b); changed(); }
+$('sInst').onclick=()=>{ if(!needSel()) return; if(sel==='samples') return toast('Samples har ingen lyd at skifte'); remember(); const i=P.tracks[sel].inst; pat()[sel].forEach(n=>{ if(n.s>=selR.a&&n.s<selR.b) n.i=i; }); changed(); toast(`Noderne i markeringen bruger nu ${instName(sel,i)}`); };
 $('sDup').onclick=doDup; $('sCopy').onclick=doCopy; $('sPaste').onclick=doPaste; $('sDel').onclick=doDel;
 $('chord').onclick=()=>{ chordMode=!chordMode; $('chord').classList.toggle('on',chordMode); if(chordMode) toast('Hvert klik sætter nu en akkord med tre toner fra skalaen'); };
 $('clear').onclick=()=>{ remember(); pat()[sel]=[]; changed(); };
 $('clearAll').onclick=()=>{ if(!TRACKS.some(t=>pat()[t.id].length)) return toast('Mønster '+P.cur+' er allerede tomt'); remember(); for(const t of TRACKS) pat()[t.id]=[]; changed(); toast('Alle spor i mønster '+P.cur+' er ryddet. Tryk på Fortryd for at få dem tilbage'); };
-$('inst').onchange=e=>{ remember(); P.tracks[sel].inst=e.target.value; renderTabs(); persist(); };
+$('inst').onchange=e=>{ P.tracks[sel].inst=e.target.value; renderTabs(); persist(); const vs=variants(sel); toast(`Nye noder får nu ${SHAPES[vs.indexOf(e.target.value)%4]} ${instName(sel,e.target.value)}. Eksisterende noder beholder deres lyd`); };
+$('instAll').onclick=()=>{ remember(); const i=P.tracks[sel].inst; for(const pt of Object.values(P.patterns)) pt[sel].forEach(n=>n.i=i); changed(); toast(`Alle noder i ${TRACKS.find(t=>t.id===sel).name} bruger nu ${instName(sel,i)}`); };
 $('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Højst 8 mønstre'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
 
 // Mute and solo: available on the track tabs, in the mixer and with Shift/Alt + 1–5
@@ -609,9 +624,8 @@ function renderTabs(){
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>pick(b.dataset.t));
   $('tabs').querySelectorAll('.ms').forEach(b=>b.onclick=()=>toggleMS(b.dataset.t,b.dataset.m));
   const t=TRACKS.find(t=>t.id===sel);
-  let opts=t.insts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
-  if (['bass','keys','melody'].includes(sel)) opts += P.samples.map(s=>`<option value="sample:${s.id}">Din lyd: ${esc(s.name)}</option>`).join('');
-  $('inst').innerHTML=opts; $('inst').value=P.tracks[sel].inst; $('inst').hidden = sel==='samples';
+  const vs=variants(sel); let opts=vs.map((v,k)=>`<option value="${v}">${SHAPES[k%4]} ${v.startsWith('sample:')?'Din lyd: ':''}${esc(instName(sel,v))}</option>`).join('');
+  $('inst').innerHTML=opts; $('inst').value=P.tracks[sel].inst; $('inst').hidden = $('instAll').hidden = sel==='samples';
   $('chord').hidden = sel!=='keys';
   document.documentElement.style.setProperty('--acc', COLOR(sel));
 }
@@ -638,6 +652,7 @@ function renderAll(){
   $('bpm').value=P.bpm; $('swing').value=P.swing; $('root').value=P.root; $('scale').value=P.scale; $('bars').value=P.bars; $('mode').value=P.mode;
   if(!P.patterns[P.cur]) P.cur=Object.keys(P.patterns)[0];
   for(const t of TRACKS){ const i=P.tracks[t.id].inst; if(i.startsWith('sample:')&&!buffers.has(i.slice(7))) P.tracks[t.id].inst=t.insts[0][0]; }
+  fillInst();
   renderTabs(); renderPats(); renderMix(); renderSamples(); layout();
 }
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -673,7 +688,7 @@ function renderSamples(){
       if(a==='play'){ ensureAudio(); const src=ctx.createBufferSource(); src.buffer=b; src.connect(ctx.destination); src.start(); }
       if(a==='trim'&&b){ buffers.set(id,trim(b)); renderSamples(); }
       if(a==='mel'){ remember(); P.tracks.melody.inst='sample:'+id; pick('melody'); toast(`Melodien spiller nu “${s.name}”, stemt ud fra C4`); }
-      if(a==='del'){ remember(); P.samples=P.samples.filter(x=>x.id!==id); for(const pt of Object.values(P.patterns)) pt.samples=pt.samples.filter(n=>n.p!==id); for(const t of TRACKS) if(P.tracks[t.id].inst==='sample:'+id) P.tracks[t.id].inst=t.insts[0][0]; renderAll(); persist(); }
+      if(a==='del'){ remember(); P.samples=P.samples.filter(x=>x.id!==id); for(const pt of Object.values(P.patterns)) pt.samples=pt.samples.filter(n=>n.p!==id); for(const t of TRACKS){ if(P.tracks[t.id].inst==='sample:'+id) P.tracks[t.id].inst=t.insts[0][0]; for(const pt of Object.values(P.patterns)) pt[t.id].forEach(n=>{ if(n.i==='sample:'+id) n.i=t.insts[0][0]; }); } renderAll(); persist(); }
     }); });
 }
 function wave(cv,b){ const dpr=devicePixelRatio||1, w=cv.clientWidth||300, h=40; cv.width=w*dpr; cv.height=h*dpr; const g=cv.getContext('2d'); g.scale(dpr,dpr); const d=b.getChannelData(0), step=Math.max(1,Math.floor(d.length/w)); g.fillStyle=COLOR('samples'); for(let x=0;x<w;x++){ let m=0; for(let i=x*step;i<(x+1)*step&&i<d.length;i+=4) m=Math.max(m,Math.abs(d[i])); const y=Math.max(1,m*h); g.fillRect(x,(h-y)/2,1,y);} }
@@ -838,12 +853,14 @@ $('xMidi').onclick=()=>{
   const vl=v=>{ const o=[v&127]; while(v>>=7) o.unshift((v&127)|128); return o; };
   const us=Math.round(60e6/P.bpm), meta=[0,255,81,3,us>>16,(us>>8)&255,us&255,0,255,88,4,4,2,24,8,0,255,47,0];
   const tracks=[trk(meta)]; let ch=0;
-  for(const t of TRACKS){ if(t.id==='samples') continue; const evs=[]; const isD=t.id==='drums', c=isD?9:ch++;
-    seq.forEach((pid,k)=>{ for(const nt of P.patterns[pid][t.id]){ const st=(k*n+nt.s)*ts, p=isD?DRUMS[nt.p][1]:nt.p, l=isD?ts/2:nt.l*ts, v=[50,90,120][nt.v]; evs.push([st,0x90|c,p,v],[st+l,0x80|c,p,0]); } });
+  for(const t of TRACKS){ if(t.id==='samples') continue; const isD=t.id==='drums';
+   const used=[...new Set(seq.flatMap(pid=>P.patterns[pid][t.id].map(nt=>nt.i||P.tracks[t.id].inst)))];
+   for(const vi of used){ const evs=[], c=isD?9:Math.min(15,ch===9?(ch+=2)-1:ch++); // skip 9, the drum channel
+    seq.forEach((pid,k)=>{ for(const nt of P.patterns[pid][t.id]){ if((nt.i||P.tracks[t.id].inst)!==vi) continue; const st=(k*n+nt.s)*ts, p=isD?DRUMS[nt.p][1]:nt.p, l=isD?ts/2:nt.l*ts, v=[50,90,120][nt.v]; evs.push([st,0x90|c,p,v],[st+l,0x80|c,p,0]); } });
     if(!evs.length) continue;
     evs.sort((a,b)=>a[0]-b[0]||(a[1]&0xF0)-(b[1]&0xF0));
-    const name=[...t.name].map(x=>x.charCodeAt(0)); const out=[0,255,3,name.length,...name]; if(!isD) out.push(0,0xC0|c,prog[P.tracks[t.id].inst]??0);
-    let last=0; for(const e of evs){ out.push(...vl(e[0]-last),e[1],e[2],e[3]); last=e[0]; } out.push(0,255,47,0); tracks.push(trk(out)); }
+    const name=[...new TextEncoder().encode(used.length>1?`${t.name} - ${instName(t.id,vi)}`:t.name)]; const out=[0,255,3,...vl(name.length),...name]; if(!isD) out.push(0,0xC0|c,prog[vi]??0);
+    let last=0; for(const e of evs){ out.push(...vl(e[0]-last),e[1],e[2],e[3]); last=e[0]; } out.push(0,255,47,0); tracks.push(trk(out)); } }
   const hd=[77,84,104,100,0,0,0,6,0,1,0,tracks.length,0,TPQ];
   saveFile('blokbeat.mid', new Blob([new Uint8Array([...hd,...tracks.flat()])],{type:'audio/midi'}));
 };
