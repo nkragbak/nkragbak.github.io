@@ -105,7 +105,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
   <label>Toneart <select id="root"></select></label>
   <select id="scale" aria-label="Skala"></select>
   <label>Takter <select id="bars"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
-  <select id="mode" aria-label="Afspilning"><option value="pattern">Gentag mønster</option><option value="song">Afspil sang</option></select>
+  <select id="mode" aria-label="Afspilning"><option value="pattern">Loop mønster</option><option value="song">Afspil sang</option></select>
 </div></header>
 
 <main>
@@ -135,8 +135,8 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
 
   <div class="cols">
     <div class="card"><section>
-      <h2>Optagelse &amp; lyde</h2>
-      <p class="sub">Optag med mikrofonen, eller importér en lydfil. Hver lyd bliver en række på sporet Lyde, og du kan også spille på den som melodiinstrument.</p>
+      <h2>Optagelse &amp; samples</h2>
+      <p class="sub">Optag med mikrofonen, eller importér en lydfil. Hver lyd bliver et sample på sporet Samples, og du kan også spille på den som melodiinstrument.</p>
       <div class="btns">
         <button id="recFree" class="prim">Optag en lyd</button>
         <button id="recLoop">Optag over loopet</button>
@@ -171,7 +171,7 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
 
   <section>
     <h2>Mixer</h2>
-    <p class="sub">Afbalancér sporene, og tilføj rumklang.</p>
+    <p class="sub">Afbalancér sporene, og tilføj reverb og delay.</p>
     <div class="mix" id="mix"></div>
   </section>
 </main>
@@ -186,13 +186,13 @@ kbd{background:var(--panel);border-radius:5px;padding:1px 6px;font-size:13px}
 const $ = id => document.getElementById(id);
 const NAMES = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const SCALES = {major:['Dur',[0,2,4,5,7,9,11]],minor:['Mol',[0,2,3,5,7,8,10]],pmaj:['Pentatonisk',[0,2,4,7,9]],pmin:['Pentatonisk mol',[0,3,5,7,10]],blues:['Blues',[0,3,5,6,7,10]],dorian:['Dorisk',[0,2,3,5,7,9,10]],chrom:['Kromatisk',[0,1,2,3,4,5,6,7,8,9,10,11]]};
-const DRUMS = [['Stortromme',36],['Tam',45],['Kantslag',37],['Lilletromme',38],['Klap',39],['Lukket hihat',42],['Åben hihat',46]];
+const DRUMS = [['Kick',36],['Tom',45],['Rimshot',37],['Snare',38],['Clap',39],['Hihat',42],['Open hat',46]];
 const TRACKS = [
-  {id:'drums',name:'Trommer',insts:[['kit','Elektronisk trommesæt'],['acoustic','Blødt trommesæt']]},
-  {id:'bass',name:'Bas',lo:33,hi:57,insts:[['saw','Savtakket bas'],['sub','Subbas'],['pluck','Knipset bas']]},
-  {id:'keys',name:'Akkorder',lo:48,hi:79,insts:[['piano','Elklaver'],['pad','Varm pad'],['organ','Orgel']]},
-  {id:'melody',name:'Melodi',lo:60,hi:91,insts:[['marimba','Marimba'],['lead','Firkantet lead'],['bell','Klokke']]},
-  {id:'samples',name:'Lyde',insts:[['oneshot','Enkeltslag']]}
+  {id:'drums',name:'Drums',insts:[['kit','Elektronisk kit'],['acoustic','Soft kit']]},
+  {id:'bass',name:'Bas',lo:33,hi:57,insts:[['saw','Synthbas'],['sub','Subbas'],['pluck','Pluckbas']]},
+  {id:'keys',name:'Akkorder',lo:48,hi:79,insts:[['piano','Keyboard'],['pad','Pad'],['strings','Strings'],['organ','Orgel']]},
+  {id:'melody',name:'Melodi',lo:60,hi:91,insts:[['marimba','Marimba'],['lead','Lead'],['splk','Synth pluck'],['bell','Bells']]},
+  {id:'samples',name:'Samples',insts:[['oneshot','One-shot']]}
 ];
 const COLOR = id => getComputedStyle(document.documentElement).getPropertyValue('--'+id).trim();
 const LETTERS = 'ABCDEFGH';
@@ -252,46 +252,81 @@ const pat = () => P.patterns[P.cur];
 let ctx, live;
 const mtof = p => 440*2**((p-69)/12);
 const noiseCache = new WeakMap();
-function noise(c){ let b=noiseCache.get(c); if(!b){ b=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; noiseCache.set(c,b);} return b; }
-function impulse(c){ const len=c.sampleRate*2.4,b=c.createBuffer(2,len,c.sampleRate); for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3.2} return b; }
+function noise(c){ let b=noiseCache.get(c); if(!b){ b=c.createBuffer(1,c.sampleRate*2,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; noiseCache.set(c,b);} return b; }
+// Room: stereo tail that gets darker as it fades, with a short pre-delay
+function impulse(c){ const sr=c.sampleRate, len=Math.floor(sr*2.6), pre=Math.floor(sr*.012), b=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); let y=0; for(let i=pre;i<len;i++){ const k=(i-pre)/(len-pre), a=.9-.82*k; y=a*(Math.random()*2-1)+(1-a)*y; d[i]=y*Math.exp(-(i-pre)/(sr*.55))*(k<.02?k/.02:1); } }
+  return b; }
+const curves={};
+function curve(k){ return curves[k]??=Float32Array.from({length:2048},(_,i)=>{ const x=i/1023.5-1; return Math.tanh(k*x)/Math.tanh(k); }); }
+function shaper(c,k,dest){ const s=c.createWaveShaper(); s.curve=curve(k); s.oversample='2x'; s.connect(dest); return s; }
 function makeBus(c){
   const master=c.createGain(); master.gain.value=.8;
-  const comp=c.createDynamicsCompressor(); comp.threshold.value=-12; comp.ratio.value=4;
-  master.connect(comp).connect(c.destination);
-  const rev=c.createConvolver(); rev.buffer=impulse(c); rev.connect(master);
-  const dly=c.createDelay(2), fb=c.createGain(), lp=c.createBiquadFilter(); lp.frequency.value=3000; fb.gain.value=.38;
-  dly.connect(lp).connect(fb).connect(dly); lp.connect(master);
+  const glue=c.createDynamicsCompressor(); glue.threshold.value=-14; glue.ratio.value=3; glue.knee.value=10; glue.attack.value=.01; glue.release.value=.25;
+  const lim=c.createDynamicsCompressor(); lim.threshold.value=-2; lim.ratio.value=20; lim.knee.value=0; lim.attack.value=.002; lim.release.value=.1;
+  master.connect(glue).connect(lim).connect(c.destination);
+  const rev=c.createConvolver(); rev.buffer=impulse(c); const revHp=c.createBiquadFilter(); revHp.type='highpass'; revHp.frequency.value=220; revHp.connect(rev); rev.connect(master);
+  // ping-pong delay: echoes alternate left and right
+  const dIn=c.createGain(), dl=c.createDelay(2), dr=c.createDelay(2), lp=c.createBiquadFilter(), fb=c.createGain(), mg=c.createChannelMerger(2);
+  lp.frequency.value=2800; fb.gain.value=.42;
+  dIn.connect(dl); dl.connect(lp).connect(dr); dr.connect(fb).connect(dl); dl.connect(mg,0,0); dr.connect(mg,0,1); mg.connect(master);
   const tr={};
-  for (const t of TRACKS){ const g=c.createGain(), pan=c.createStereoPanner(), rs=c.createGain(), ds=c.createGain(); g.connect(pan).connect(master); pan.connect(rs).connect(rev); pan.connect(ds).connect(dly); tr[t.id]={in:g,pan,rs,ds}; }
-  const bus={c,master,dly,tr}; mixBus(bus); return bus;
+  for (const t of TRACKS){ const g=c.createGain(), pan=c.createStereoPanner(), rs=c.createGain(), ds=c.createGain(); g.connect(pan).connect(master); pan.connect(rs).connect(revHp); pan.connect(ds).connect(dIn); tr[t.id]={in:g,pan,rs,ds}; }
+  const bus={c,master,dl,dr,tr}; mixBus(bus); return bus;
 }
 function mixBus(b, only){
   const anySolo = TRACKS.some(t=>P.tracks[t.id].solo);
   for (const t of TRACKS){ const s=P.tracks[t.id], n=b.tr[t.id];
     const on = only ? only===t.id : !(s.mute || (anySolo && !s.solo));
     n.in.gain.value = on ? s.vol : 0; n.pan.pan.value=s.pan; n.rs.gain.value=s.rev; n.ds.gain.value=s.dly; }
-  b.dly.delayTime.value = 60/P.bpm*.75;
+  b.dl.delayTime.value = b.dr.delayTime.value = 60/P.bpm*.75;
 }
 function ensureAudio(){ if(!ctx){ ctx=new (window.AudioContext||window.webkitAudioContext)(); live=makeBus(ctx);} if(ctx.state==='suspended') ctx.resume(); }
 
-function env(g,t,a,peak,dec,sus,end,rel){ const p=g.gain; p.setValueAtTime(0,t); p.linearRampToValueAtTime(peak,t+a); p.setTargetAtTime(peak*sus,t+a,dec); p.setValueAtTime(peak*sus,end); p.setTargetAtTime(0,end,rel); }
-function osc(c,type,f,t,stop,dest){ const o=c.createOscillator(); o.type=type; o.frequency.value=f; o.connect(dest); o.start(t); o.stop(stop); return o; }
+// Envelope on an AudioParam: attack, decay to sustain, release from note end
+function adsr(p,t,a,d,s,end,r,peak){ end=Math.max(end,t+a+.005); p.setValueAtTime(0,t); p.linearRampToValueAtTime(peak,t+a); p.setTargetAtTime(peak*s,t+a,d/3); p.setTargetAtTime(0,end,r/3); return end+r+.05; }
+function osc(c,type,f,t,stop,dest,det=0){ const o=c.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=det; o.connect(dest); o.start(t); o.stop(stop); return o; }
+function gainTo(c,dest,v=1){ const g=c.createGain(); g.gain.value=v; g.connect(dest); return g; }
+function filt(c,type,f,q,dest){ const l=c.createBiquadFilter(); l.type=type; l.frequency.value=f; l.Q.value=q; l.connect(dest); return l; }
+function burst(c,t,dur,dest,amp=1,rate=1){ const s=c.createBufferSource(); s.buffer=noise(c); s.playbackRate.value=rate; const g=c.createGain(); g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(.0005,t+dur); s.connect(g).connect(dest); s.start(t,Math.random()); s.stop(t+dur+.02); return g; }
+function lfo(c,f,depth,t,stop,target){ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=f; g.gain.value=depth; o.connect(g).connect(target); o.start(t); o.stop(stop); return g; }
+
 function drum(c,dest,i,t,v,soft){
-  const G=[.45,.8,1][v], g=c.createGain(); g.connect(dest);
-  const nz=(f,type,q,dur,amp)=>{ const s=c.createBufferSource(); s.buffer=noise(c); const fl=c.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const gg=c.createGain(); s.connect(fl).connect(gg).connect(g); gg.gain.setValueAtTime(amp*G,t); gg.gain.exponentialRampToValueAtTime(.001,t+dur); s.start(t); s.stop(t+dur+.02); };
-  const tone=(f0,f1,dur,amp,type='sine')=>{ const o=c.createOscillator(); o.type=type; const gg=c.createGain(); o.connect(gg).connect(g); o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6); gg.gain.setValueAtTime(amp*G,t); gg.gain.exponentialRampToValueAtTime(.001,t+dur); o.start(t); o.stop(t+dur+.02); };
+  const G=[.42,.78,1][v], out=gainTo(c,dest,G);
   switch(i){
-    case 0: tone(soft?110:160,soft?50:42,soft?.35:.5,1.1); if(!soft) nz(3000,'lowpass',.7,.02,.4); break;
-    case 1: tone(220,110,.35,.7); break;
-    case 2: soft? tone(1700,1600,.04,.4,'triangle') : tone(820,800,.05,.5,'square'); break;
-    case 3: tone(soft?200:185,soft?160:140,.12,.6,'triangle'); nz(soft?2500:1800,'bandpass',soft?.6:1.2,soft?.14:.2,soft?.6:.9); break;
-    case 4: for(let k=0;k<3;k++) nz(1300,'bandpass',2,.02,.9), t+=.012; nz(1300,'bandpass',2,.2,.8); break;
-    case 5: nz(soft?6000:8000,'highpass',.7,soft?.05:.045,.45); break;
-    case 6: nz(soft?6000:7500,'highpass',.7,.32,.4); break;
+    case 0: { // kick: pitch-swept body with a little drive, plus a click
+      const body=c.createGain(), o=c.createOscillator(); o.type='sine';
+      o.frequency.setValueAtTime(soft?125:170,t); o.frequency.exponentialRampToValueAtTime(soft?58:50,t+(soft?.09:.11)); o.frequency.exponentialRampToValueAtTime(soft?50:42,t+.5);
+      body.gain.setValueAtTime(0,t); body.gain.linearRampToValueAtTime(1.15,t+.003); body.gain.exponentialRampToValueAtTime(.001,t+(soft?.42:.6));
+      o.connect(body).connect(shaper(c,soft?1.2:2.2,out)); o.start(t); o.stop(t+.65);
+      burst(c,t,soft?.006:.012,filt(c,'highpass',soft?1200:2500,.7,out),soft?.18:.35); break; }
+    case 1: { // tom
+      const o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(soft?150:190,t); o.frequency.exponentialRampToValueAtTime(soft?100:115,t+.25);
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.8,t+.003); g.gain.exponentialRampToValueAtTime(.001,t+.45); o.connect(g).connect(shaper(c,1.5,out)); o.start(t); o.stop(t+.5);
+      burst(c,t,.03,filt(c,'bandpass',1500,1,out),.25); break; }
+    case 2: { // rimshot / woodblock
+      if (soft){ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.6,t); g.gain.exponentialRampToValueAtTime(.001,t+.07); o.connect(g).connect(out); o.start(t); o.stop(t+.08); burst(c,t,.008,filt(c,'bandpass',3000,1,out),.3); }
+      else { const bp=filt(c,'bandpass',1800,3,out), g=gainTo(c,bp,0); g.gain.setValueAtTime(1.4,t); g.gain.exponentialRampToValueAtTime(.001,t+.05); osc(c,'triangle',1650,t,t+.06,g); osc(c,'square',470,t,t+.06,g); burst(c,t,.015,filt(c,'highpass',4000,1,out),.3); }
+      break; }
+    case 3: { // snare: two tuned tones plus filtered noise
+      const tone=gainTo(c,out,0); tone.gain.setValueAtTime(soft?.35:.6,t); tone.gain.exponentialRampToValueAtTime(.001,t+(soft?.1:.14));
+      const o1=osc(c,'triangle',soft?200:185,t,t+.2,tone), o2=osc(c,'sine',soft?310:330,t,t+.2,tone); o1.frequency.exponentialRampToValueAtTime(soft?170:150,t+.1); o2.frequency.exponentialRampToValueAtTime(soft?280:290,t+.1);
+      const hp=filt(c,'highpass',soft?900:1300,.7,out), pk=filt(c,'peaking',soft?4500:3500,1,hp); pk.gain.value=soft?2:5;
+      burst(c,t,soft?.28:.22,pk,soft?.55:.85); break; }
+    case 4: { // clap: a few quick bursts, then a short tail
+      const hp=filt(c,'highpass',600,.7,out), bp=filt(c,'bandpass',1150,1.3,hp), g=c.createGain(), s=c.createBufferSource(); s.buffer=noise(c); s.connect(g).connect(bp);
+      g.gain.setValueAtTime(0,t); for(const k of [0,.011,.022,.034]){ g.gain.setValueAtTime(1.3,t+k); g.gain.exponentialRampToValueAtTime(.08,t+k+.009); }
+      g.gain.setValueAtTime(1,t+.045); g.gain.exponentialRampToValueAtTime(.001,t+(soft?.18:.26)); s.start(t,Math.random()); s.stop(t+.3); break; }
+    case 5: case 6: { // hihats: metallic square cluster plus sizzle
+      const open=i===6, dur=open?(soft?.3:.38):(soft?.06:.05);
+      const hp=filt(c,'highpass',7000,.7,out), bp=filt(c,'bandpass',10000,.8,hp), env=gainTo(c,bp,0);
+      env.gain.setValueAtTime(soft?.25:.45,t); env.gain.exponentialRampToValueAtTime(.001,t+dur);
+      for(const r of [2,3,4.16,5.43,6.79,8.21]) osc(c,'square',40*r,t,t+dur+.02,env);
+      burst(c,t,dur,filt(c,'highpass',8000,.7,out),soft?.32:.18); break; }
   }
 }
 function note(bus,tid,p,t,dur,v){
-  const c=bus.c, dest=bus.tr[tid].in, inst=P.tracks[tid].inst, G=[.4,.7,1][v??1], end=t+dur;
+  const c=bus.c, dest=bus.tr[tid].in, inst=P.tracks[tid].inst, G=[.42,.72,1][v??1], end=t+dur;
   if (tid==='drums') return drum(c,dest,p,t,v??1,inst==='acoustic');
   if (tid==='samples' || inst.startsWith('sample:')) {
     const id = tid==='samples' ? p : inst.slice(7), buf=buffers.get(id); if(!buf) return;
@@ -300,19 +335,45 @@ function note(bus,tid,p,t,dur,v){
     const stop = Math.min(end, t+buf.duration/s.playbackRate.value);
     g.gain.setValueAtTime(G,stop); g.gain.linearRampToValueAtTime(0,stop+.02); s.start(t); s.stop(stop+.03); return;
   }
-  const f=mtof(p), g=c.createGain(); g.connect(dest);
-  const lpf=(fr,q=1)=>{ const l=c.createBiquadFilter(); l.frequency.value=fr; l.Q.value=q; l.connect(g); return l; };
-  let rel=.08, stop;
+  const f=mtof(p), amp=c.createGain(); amp.gain.value=0; amp.connect(dest);
   switch(inst){
-    case 'sub': env(g,t,.005,G*.9,.3,.8,end,.05); stop=end+.3; osc(c,'sine',f,t,stop,g); osc(c,'triangle',f,t,stop,g).detune.value=1200; break;
-    case 'saw': { env(g,t,.005,G*.55,.2,.7,end,.05); stop=end+.3; const l=lpf(300,7); l.frequency.setValueAtTime(1800,t); l.frequency.setTargetAtTime(380,t,.08); osc(c,'sawtooth',f,t,stop,l); osc(c,'square',f/2,t,stop,l); break; }
-    case 'pluck': { env(g,t,.003,G*.7,.12,.0,end,.04); stop=t+Math.max(.5,dur)+.3; const l=lpf(400,4); l.frequency.setValueAtTime(2500,t); l.frequency.setTargetAtTime(300,t,.05); osc(c,'square',f,t,stop,l); break; }
-    case 'piano': env(g,t,.004,G*.32,.6,.15,end,.25); stop=end+1.2; osc(c,'sine',f,t,stop,g); { const g2=c.createGain(); g2.gain.setValueAtTime(.35,t); g2.gain.setTargetAtTime(0,t,.15); g2.connect(g); osc(c,'sine',f*4,t,stop,g2); osc(c,'triangle',f*2.001,t,stop,g2);} break;
-    case 'organ': env(g,t,.01,G*.16,.2,.9,end,.06); stop=end+.4; [1,2,3,4].forEach((m,i)=>{ const gg=c.createGain(); gg.gain.value=[1,.6,.35,.2][i]; gg.connect(g); osc(c,'sine',f*m,t,stop,gg); }); break;
-    case 'pad': { env(g,t,.25,G*.17,.5,.85,end,.5); stop=end+2.5; const l=lpf(1600,.7); [-9,0,9].forEach(d=>osc(c,'sawtooth',f,t,stop,l).detune.value=d); break; }
-    case 'marimba': env(g,t,.002,G*.6,.18,0,end+1,.1); stop=t+1.2; osc(c,'sine',f,t,stop,g); { const g2=c.createGain(); g2.gain.setValueAtTime(.3,t); g2.gain.setTargetAtTime(0,t,.02); g2.connect(g); osc(c,'sine',f*4,t,stop,g2);} break;
-    case 'lead': { env(g,t,.01,G*.22,.2,.7,end,.08); stop=end+.5; const l=lpf(2800,2); const o=osc(c,'square',f,t,stop,l); const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=5.5; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(8,t+.4); lfo.connect(lg).connect(o.detune); lfo.start(t); lfo.stop(stop); break; }
-    case 'bell': { env(g,t,.002,G*.35,.5,0,end+2,.2); stop=t+2.5; const o=osc(c,'sine',f,t,stop,g); const m=c.createOscillator(), mg=c.createGain(); m.frequency.value=f*3.5; mg.gain.setValueAtTime(f*2.5,t); mg.gain.setTargetAtTime(0,t,.3); m.connect(mg).connect(o.frequency); m.start(t); m.stop(stop); break; }
+    case 'saw': { // synth bass: two detuned saws and a sub, filter sweep, light drive
+      const stop=adsr(amp.gain,t,.004,.3,.75,end,.07,G*.47), drv=shaper(c,1.8,amp), lp=filt(c,'lowpass',f*3,4,drv);
+      lp.frequency.setValueAtTime(Math.min(f*14,6000),t); lp.frequency.setTargetAtTime(f*2.5+120,t,.08);
+      osc(c,'sawtooth',f,t,stop,lp,-7); osc(c,'sawtooth',f,t,stop,lp,7); osc(c,'square',f/2,t,stop,gainTo(c,lp,.35)); break; }
+    case 'sub': { const stop=adsr(amp.gain,t,.006,.3,.9,end,.06,G*.75); osc(c,'sine',f,t,stop,amp); osc(c,'sine',f*2,t,stop,gainTo(c,amp,.12)); osc(c,'triangle',f,t,stop,gainTo(c,amp,.15)); break; }
+    case 'pluck': { const stop=adsr(amp.gain,t,.002,.35,0,Math.max(end,t+.4),.05,G*.85), lp=filt(c,'lowpass',f*2,2,amp);
+      lp.frequency.setValueAtTime(Math.min(f*25,7000),t); lp.frequency.setTargetAtTime(f*1.5,t,.05); osc(c,'sawtooth',f,t,stop,lp); osc(c,'sine',f,t,stop,gainTo(c,amp,.4)); break; }
+    case 'piano': { // keyboard: electric-piano style FM with a tine and gentle tremolo
+      const stop=adsr(amp.gain,t,.003,1.4,.3,end,.4,G*.3), trem=gainTo(c,amp,1); lfo(c,4.8,.12,t,stop,trem.gain);
+      const car=osc(c,'sine',f,t,stop,trem), mod=c.createOscillator(), mi=c.createGain(); mod.frequency.value=f;
+      mi.gain.setValueAtTime(f*(1+1.6*G),t); mi.gain.setTargetAtTime(f*.25,t,.4); mod.connect(mi).connect(car.frequency); mod.start(t); mod.stop(stop);
+      if (f*14<14000){ const tg=gainTo(c,trem,0); tg.gain.setValueAtTime(.12*G,t); tg.gain.exponentialRampToValueAtTime(.0005,t+.08); osc(c,'sine',f*14,t,t+.1,tg); }
+      osc(c,'sine',f*2,t,stop,gainTo(c,trem,.08)); break; }
+    case 'pad': { // wide pad: five detuned saws spread across the stereo field, slowly moving filter
+      const stop=adsr(amp.gain,t,.35,1,.85,end,.9,G*.12), lp=filt(c,'lowpass',1100,.8,filt(c,'highpass',140,.7,amp)); lfo(c,.18,450,t,stop,lp.frequency);
+      [-14,-7,0,7,14].forEach((d,k)=>{ const pn=c.createStereoPanner(); pn.pan.value=[-.7,-.35,0,.35,.7][k]; pn.connect(lp); osc(c,'sawtooth',f,t,stop,pn,d); }); break; }
+    case 'strings': { const stop=adsr(amp.gain,t,.18,.6,.9,end,.45,G*.13), lp=filt(c,'lowpass',2600,.7,filt(c,'highpass',200,.7,amp));
+      const vib=[]; [-10,-3,4,11].forEach((d,k)=>{ const pn=c.createStereoPanner(); pn.pan.value=[-.5,-.15,.15,.5][k]; pn.connect(lp); vib.push(osc(c,'sawtooth',f,t,stop,pn,d)); });
+      const lg=lfo(c,5.2,0,t,stop,vib[0].detune); vib.slice(1).forEach(o=>lg.connect(o.detune)); lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(9,t+.5); break; }
+    case 'organ': { const stop=adsr(amp.gain,t,.008,.1,1,end,.05,G*.135), vib=[];
+      [[1,1],[2,.8],[3,.5],[4,.35],[6,.2],[8,.15]].forEach(([m,w])=>{ if(f*m<12000) vib.push(osc(c,'sine',f*m,t,stop,gainTo(c,amp,w))); });
+      const lg=lfo(c,6.4,6,t,stop,vib[0].detune); vib.slice(1).forEach(o=>lg.connect(o.detune));
+      burst(c,t,.006,filt(c,'bandpass',2500,1,amp),.25*G); break; }
+    case 'marimba': { // modal mallet: three inharmonic partials and a soft click
+      const base=.55*(440/f)**.35; [[1,1,base],[3.93,.3,base*.22],[9.24,.1,base*.08]].forEach(([r,a,tau])=>{ if(f*r>15000) return; const g=gainTo(c,amp,0); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+.002); g.gain.setTargetAtTime(0,t+.002,tau); osc(c,'sine',f*r,t,t+base*5+.1,g); });
+      amp.gain.setValueAtTime(G*.5,t); burst(c,t,.01,filt(c,'bandpass',f*3,1.5,amp),.15); break; }
+    case 'lead': { // lead: detuned saws, opening filter, delayed vibrato
+      const stop=adsr(amp.gain,t,.01,.3,.8,end,.12,G*.22), lp=filt(c,'lowpass',f*2,3,amp);
+      lp.frequency.setValueAtTime(f*2,t); lp.frequency.setTargetAtTime(Math.min(f*7,7000),t,.05);
+      const o1=osc(c,'sawtooth',f,t,stop,lp,-8), o2=osc(c,'sawtooth',f,t,stop,lp,8); osc(c,'square',f/2,t,stop,gainTo(c,lp,.3));
+      const lg=lfo(c,5.6,0,t,stop,o1.detune); lg.connect(o2.detune); lg.gain.setValueAtTime(0,t+.25); lg.gain.linearRampToValueAtTime(14,t+.6); break; }
+    case 'splk': { const stop=adsr(amp.gain,t,.002,.3,.0,Math.max(end,t+.4),.1,G*.48), lp=filt(c,'lowpass',f*2,5,amp);
+      lp.frequency.setValueAtTime(Math.min(f*20,9000),t); lp.frequency.setTargetAtTime(f*1.2,t,.07); osc(c,'sawtooth',f,t,stop,lp,-5); osc(c,'square',f,t,stop,lp,5); break; }
+    case 'bell': { // FM bell with a bright inharmonic partial
+      amp.gain.setValueAtTime(0,t); amp.gain.linearRampToValueAtTime(G*.38,t+.002); amp.gain.setTargetAtTime(0,t+.002,.9); amp.gain.setTargetAtTime(0,Math.max(end,t+.3),.4); const stop=t+3.5;
+      const car=osc(c,'sine',f,t,stop,amp), mod=c.createOscillator(), mi=c.createGain(); mod.frequency.value=f*3.5; mi.gain.setValueAtTime(f*3,t); mi.gain.setTargetAtTime(f*.3,t,.5); mod.connect(mi).connect(car.frequency); mod.start(t); mod.stop(stop);
+      const g2=gainTo(c,amp,0); g2.gain.setValueAtTime(.25,t); g2.gain.setTargetAtTime(0,t,.25); osc(c,'sine',f*4.2,t,t+1.5,g2); break; }
   }
 }
 const preview = (tid,p,v) => { ensureAudio(); note(live,tid,p,ctx.currentTime+.01,.25,v); };
@@ -438,8 +499,8 @@ $('inst').onchange=e=>{ remember(); P.tracks[sel].inst=e.target.value; renderTab
 $('addPat').onclick=()=>{ const ids=Object.keys(P.patterns); if(ids.length>=8) return toast('Højst 8 mønstre'); remember(); const id=LETTERS[ids.length]; P.patterns[id]=JSON.parse(JSON.stringify(pat())); P.cur=id; renderAll(); persist(); };
 
 function renderTabs(){
-  $('tabs').innerHTML = TRACKS.map((t,k)=>{ const inst=P.tracks[t.id].inst, nm = inst.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===inst)?.name||'Lyd') : (t.insts.find(x=>x[0]===inst)||t.insts[0])[1];
-    return `<button class="tab ${t.id===sel?'sel':''}" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}"><i style="background:var(--${t.id})"></i>${t.name} <small>${t.id==='samples'?P.samples.length+(P.samples.length===1?' lyd':' lyde'):esc(nm)}</small></button>`; }).join('');
+  $('tabs').innerHTML = TRACKS.map((t,k)=>{ const inst=P.tracks[t.id].inst, nm = inst.startsWith('sample:') ? (P.samples.find(s=>'sample:'+s.id===inst)?.name||'Sample') : (t.insts.find(x=>x[0]===inst)||t.insts[0])[1];
+    return `<button class="tab ${t.id===sel?'sel':''}" role="tab" aria-selected="${t.id===sel}" data-t="${t.id}"><i style="background:var(--${t.id})"></i>${t.name} <small>${t.id==='samples'?P.samples.length+(P.samples.length===1?' sample':' samples'):esc(nm)}</small></button>`; }).join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>pick(b.dataset.t));
   const t=TRACKS.find(t=>t.id===sel);
   let opts=t.insts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
@@ -463,7 +524,7 @@ function renderSong(){
 }
 function renderMix(){
   $('mix').innerHTML = TRACKS.map(t=>{ const s=P.tracks[t.id]; const sl=(k,lab,min,max,st)=>`<label>${lab} <input type="range" data-t="${t.id}" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${s[k]}"></label>`;
-    return `<div class="strip" style="border-color:var(--${t.id})"><b>${t.name}<span class="ms"><button data-m="mute" data-t="${t.id}" class="${s.mute?'on':''}">Lydløs</button> <button data-m="solo" data-t="${t.id}" class="${s.solo?'on':''}">Solo</button></span></b>${sl('vol','Lydstyrke',0,1.2,.01)}${sl('pan','Balance',-1,1,.01)}${sl('rev','Rumklang',0,1,.01)}${sl('dly','Ekko',0,.8,.01)}</div>`; }).join('');
+    return `<div class="strip" style="border-color:var(--${t.id})"><b>${t.name}<span class="ms"><button data-m="mute" data-t="${t.id}" class="${s.mute?'on':''}">Mute</button> <button data-m="solo" data-t="${t.id}" class="${s.solo?'on':''}">Solo</button></span></b>${sl('vol','Volume',0,1.2,.01)}${sl('pan','Pan',-1,1,.01)}${sl('rev','Reverb',0,1,.01)}${sl('dly','Delay',0,.8,.01)}</div>`; }).join('');
   $('mix').querySelectorAll('input').forEach(i=>{ i.onpointerdown=remember; i.oninput=()=>{ P.tracks[i.dataset.t][i.dataset.k]=+i.value; if(live) mixBus(live); persist(); }; });
   $('mix').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const s=P.tracks[b.dataset.t]; s[b.dataset.m]=!s[b.dataset.m]; b.classList.toggle('on'); if(live) mixBus(live); persist(); });
 }
@@ -485,7 +546,7 @@ document.addEventListener('keydown',e=>{
 
 // ---------- samples ----------
 let sampleN=1;
-function addSample(buf,name){ const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); buffers.set(id,buf); P.samples.push({id,name:name||('Lyd '+sampleN++)}); renderSamples(); renderTabs(); if(sel==='samples') layout(); return id; }
+function addSample(buf,name){ const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); buffers.set(id,buf); P.samples.push({id,name:name||('Sample '+sampleN++)}); renderSamples(); renderTabs(); if(sel==='samples') layout(); return id; }
 function renderSamples(){
   $('samples').innerHTML = P.samples.map(s=>{ const b=buffers.get(s.id); return `<div class="samp" data-id="${s.id}"><input type="text" value="${esc(s.name)}" aria-label="Lydens navn"><span class="note" style="margin:0">${b?b.duration.toFixed(1).replace('.',',')+' s':'mangler'}</span><canvas></canvas><div class="row" style="grid-column:1/-1"><button data-a="play">Afspil</button><button data-a="trim">Klip stilhed væk</button><button data-a="mel">Brug til melodi</button><button data-a="del">Slet</button></div></div>`; }).join('');
   $('samples').querySelectorAll('.samp').forEach(d=>{ const id=d.dataset.id, s=P.samples.find(x=>x.id===id), b=buffers.get(id);
@@ -548,8 +609,8 @@ function recStop(){
   normalize(b);
   remember();
   const id=addSample(b, r.overLoop?`Optagelse over ${P.cur}`:undefined);
-  if (r.overLoop){ pat().samples.push({p:id,s:0,l:steps(),v:2}); pick('samples'); $('recInfo').textContent='Optagelsen ligger på sporet Lyde i starten af mønster '+P.cur+'. Tryk på Afspil for at høre den.'; }
-  else $('recInfo').textContent='Gemt. Du finder den som en række på sporet Lyde.';
+  if (r.overLoop){ pat().samples.push({p:id,s:0,l:steps(),v:2}); pick('samples'); $('recInfo').textContent='Optagelsen ligger på sporet Samples i starten af mønster '+P.cur+'. Tryk på Afspil for at høre den.'; }
+  else $('recInfo').textContent='Gemt. Du finder den som en række på sporet Samples.';
   persist();
 }
 $('recFree').onclick=()=>recStart(false);
@@ -569,7 +630,7 @@ async function importFile(f){
     const ab=await f.arrayBuffer();
     if (ext==='mid'||ext==='midi'){ remember(); importMidi(ab); toast(`MIDI-filen “${name}” er importeret`); return; }
     if (ext==='json'){ remember(); await loadProject(JSON.parse(new TextDecoder().decode(ab))); toast(`Projektet “${name}” er åbnet`); return; }
-    ensureAudio(); const b=await ctx.decodeAudioData(ab); remember(); addSample(b,name.slice(0,40)); pick('samples'); persist(); toast(`“${name}” er tilføjet sporet Lyde`);
+    ensureAudio(); const b=await ctx.decodeAudioData(ab); remember(); addSample(b,name.slice(0,40)); pick('samples'); persist(); toast(`“${name}” er tilføjet sporet Samples`);
   }catch(err){ console.error(err); toast(`${f.name} kunne ikke importeres`); }
 }
 
@@ -655,7 +716,7 @@ $('xMp3').onclick=e=>busy(e.target,async()=>{
   saveFile('blokbeat.mp3', new Blob(out,{type:'audio/mpeg'}));
 });
 $('xMidi').onclick=()=>{
-  const seq=exportSeq(), n=steps(), TPQ=96, ts=24, prog={saw:38,sub:38,pluck:33,piano:4,pad:89,organ:16,marimba:12,lead:80,bell:14};
+  const seq=exportSeq(), n=steps(), TPQ=96, ts=24, prog={saw:38,sub:38,pluck:33,piano:4,pad:89,strings:48,organ:16,marimba:12,lead:81,splk:84,bell:14};
   const trk=bytes=>{ const b=new Uint8Array(bytes); return [77,84,114,107,b.length>>>24,(b.length>>16)&255,(b.length>>8)&255,b.length&255,...b]; };
   const vl=v=>{ const o=[v&127]; while(v>>=7) o.unshift((v&127)|128); return o; };
   const us=Math.round(60e6/P.bpm), meta=[0,255,81,3,us>>16,(us>>8)&255,us&255,0,255,88,4,4,2,24,8,0,255,47,0];
