@@ -52,6 +52,7 @@ function renderBody(lines) {
   const html = [];
   let paragraph = [];
   let list = [];
+  let comparison = false;
 
   const flushParagraph = () => {
     if (paragraph.length) {
@@ -61,6 +62,15 @@ function renderBody(lines) {
   };
 
   const flushList = () => {
+    if (comparison && list.length) {
+      const cards = list.map(item => {
+        const [title, ...points] = item.split(' | ').map(inlineMarkdown);
+        return `<div class="card card-inset"><h3>${title}</h3>${points.map(point => `<p>${point}</p>`).join('')}</div>`;
+      });
+      html.push(`<div class="comparison-grid">${cards.join('')}</div>`);
+      list = [];
+    }
+    comparison = false;
     if (list.length) {
       html.push(`<ul>${list.map(item => `<li>${inlineMarkdown(item)}</li>`).join('')}</ul>`);
       list = [];
@@ -72,6 +82,12 @@ function renderBody(lines) {
     if (!trimmed) {
       flushParagraph();
       flushList();
+      return;
+    }
+    if (trimmed === '[sammenligning]') {
+      flushParagraph();
+      flushList();
+      comparison = true;
       return;
     }
     if (trimmed === '[klimaopbakning-figur]') {

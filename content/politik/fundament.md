@@ -10,6 +10,32 @@ Et godt liv handler om frihed, sundhed, tryghed, tid, fællesskab og mulighed fo
 
 Vi er ikke hævet over naturen. Vores store magt over andre arter og økosystemer giver os et særligt ansvar for at forvalte dem. Jeg ønsker, at succes i højere grad forbindes med *stewardship* – at efterlade bedre livsbetingelser for mennesker, dyr, planter og kommende generationer – end med ekstravagant forbrug og uendelig privat akkumulation.
 
+## Hvad sætter rammerne for vores samfund?
+
+Jeg tror, at langt de fleste politikere, uanset politisk tilhørsforhold, ønsker at skabe et samfund, hvor mennesker trives, og hvor vi passer på naturen.
+
+Alligevel er der en fundamental forskel på, hvordan vi prioriterer disse hensyn.
+
+Hvis jeg skal tillade mig at forenkle det dominerende økonomiske og politiske paradigme, vil jeg beskrive det således.
+
+[sammenligning]
+- **Det dominerende paradigme** | Økonomisk vækst sætter rammerne. | Menneskers trivsel forventes at følge med. | Naturens bæreevne forsøger vi at tilgodese inden for de økonomiske rammer.
+- **Det paradigme, jeg ønsker** | Naturens bæreevne sætter rammerne. | Menneskers trivsel er formålet. | Økonomien er vores måde at organisere det på.
+
+Forskellen bliver særlig tydelig, når hensynene kommer i konflikt med hinanden.
+
+- Hvis en nødvendig reduktion af vores ressourceforbrug medfører negativ økonomisk vækst, accepterer vi så det?
+- Hvis øget produktivitet giver os mulighed for at arbejde mindre, vil vi så prioritere mere fritid frem for øget produktion?
+- Hvis en erhvervsaktivitet er økonomisk rentabel, men uforenelig med naturens bæreevne, er vi så villige til at afvikle den?
+
+Det er relativt nemt at være tilhænger af både økonomisk vækst, menneskelig trivsel og en sund natur, så længe vi antager, at de tre ting kan forenes.
+
+Det politisk interessante spørgsmål er, hvad vi er villige til at give afkald på, hvis de ikke kan.
+
+Jeg mener, at vi som samfund har gjort os så afhængige af økonomisk vækst, at vi har fået vendt forholdet mellem mål, midler og rammevilkår på hovedet.
+
+**I dag spørger vi ofte, hvor meget natur vi har råd til at beskytte. Vi burde i langt højere grad spørge, hvor stor en økonomisk aktivitet naturen kan bære.**
+
 ## Vores ansvar for kommende generationer
 
 **Formålet omfatter også mennesker, der endnu ikke er født.** Et samfund, der skaber gode liv nu, men systematisk efterlader sine efterkommere dårligere livsbetingelser, underminerer en del af det, der gør liv meningsfuldt. Og vores børn og børnebørn kan ikke stemme imod de beslutninger, vi træffer på deres vegne i dag.
